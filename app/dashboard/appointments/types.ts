@@ -1,7 +1,7 @@
 export type AppointmentSlot = {
   idSlot: string;
   startAt: string;
-  status: "AVAILABLE" | "BOOKED";
+  status: "AVAILABLE" | "BOOKED" | "CONFIRMED";
   customerName: string | null;
   customerPhone: string | null;
 };

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,9 +17,17 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import {
   dayFormatter,
+  formatWeekRange,
   shortDateFormatter,
   timeFormatter,
 } from "@/lib/format-date";
+import { getMondayOfWeek } from "@/lib/schedule-week";
+
+function addDays(date: Date, days: number): Date {
+  const next = new Date(date);
+  next.setDate(next.getDate() + days);
+  return next;
+}
 
 type PublicSlot = {
   idSlot: string;
@@ -45,6 +54,7 @@ function groupByDay(slots: PublicSlot[]) {
 
 export default function AgendarPage() {
   const queryClient = useQueryClient();
+  const [weekStart, setWeekStart] = useState(() => getMondayOfWeek(new Date()));
   const [selectedSlot, setSelectedSlot] = useState<PublicSlot | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
@@ -88,7 +98,16 @@ export default function AgendarPage() {
     },
   });
 
-  const grouped = useMemo(() => groupByDay(slots ?? []), [slots]);
+  const weekEnd = useMemo(() => addDays(weekStart, 7), [weekStart]);
+  const weekSlots = useMemo(
+    () =>
+      (slots ?? []).filter((slot) => {
+        const t = new Date(slot.startAt).getTime();
+        return t >= weekStart.getTime() && t < weekEnd.getTime();
+      }),
+    [slots, weekStart, weekEnd]
+  );
+  const grouped = useMemo(() => groupByDay(weekSlots), [weekSlots]);
 
   function openBooking(slot: PublicSlot) {
     setBookingError(null);
@@ -130,6 +149,39 @@ export default function AgendarPage() {
         </div>
       )}
 
+      <div className="flex w-full items-center justify-between gap-4">
+        <div className="flex items-center gap-1">
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Semana anterior"
+            onClick={() => setWeekStart((current) => addDays(current, -7))}
+          >
+            <ChevronLeft className="size-4" />
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => setWeekStart(getMondayOfWeek(new Date()))}
+          >
+            Hoy
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            aria-label="Semana siguiente"
+            onClick={() => setWeekStart((current) => addDays(current, 7))}
+          >
+            <ChevronRight className="size-4" />
+          </Button>
+        </div>
+        <span className="text-sm font-medium capitalize text-muted-foreground">
+          {formatWeekRange(weekStart)}
+        </span>
+      </div>
+
       <div className="flex w-full flex-col gap-6">
         {isLoading ? (
           <p className="text-center text-sm text-muted-foreground">
@@ -137,7 +189,7 @@ export default function AgendarPage() {
           </p>
         ) : grouped.length === 0 ? (
           <p className="text-center text-sm text-muted-foreground">
-            Por ahora no hay citas disponibles. Vuelve pronto.
+            No hay citas disponibles esta semana. Prueba otra semana.
           </p>
         ) : (
           grouped.map(([dayKey, daySlots]) => {

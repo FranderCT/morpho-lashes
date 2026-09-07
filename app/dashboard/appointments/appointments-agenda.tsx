@@ -1,6 +1,12 @@
 "use client";
 
-import { CalendarDays, MoreHorizontal, RotateCcw, Trash2 } from "lucide-react";
+import {
+  CalendarDays,
+  CheckCircle2,
+  MoreHorizontal,
+  RotateCcw,
+  Trash2,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -24,6 +30,7 @@ type AppointmentsAgendaProps = {
   isLoading: boolean;
   onDelete: (slot: AppointmentSlot) => void;
   onRelease: (slot: AppointmentSlot) => void;
+  onConfirm: (slot: AppointmentSlot) => void;
 };
 
 type DayGroup = {
@@ -61,24 +68,41 @@ function buildWeekAgenda(weekStart: Date, slots: AppointmentSlot[]): DayGroup[] 
   return days;
 }
 
+const STATUS_STYLES = {
+  AVAILABLE: {
+    card: "bg-teal-50",
+    badge: "bg-teal-700",
+    label: "Libre",
+  },
+  BOOKED: {
+    card: "bg-[#a9835a]/12",
+    badge: "bg-[#a9835a]",
+    label: "Reservada",
+  },
+  CONFIRMED: {
+    card: "bg-emerald-50",
+    badge: "bg-emerald-600",
+    label: "Confirmada",
+  },
+} as const;
+
 function AgendaSlotCard({
   slot,
   onDelete,
   onRelease,
+  onConfirm,
 }: {
   slot: AppointmentSlot;
   onDelete: (slot: AppointmentSlot) => void;
   onRelease: (slot: AppointmentSlot) => void;
+  onConfirm: (slot: AppointmentSlot) => void;
 }) {
-  const booked = slot.status === "BOOKED";
+  const hasCustomer = slot.status === "BOOKED" || slot.status === "CONFIRMED";
+  const styles = STATUS_STYLES[slot.status];
 
   return (
     <div
-      className={
-        booked
-          ? "flex min-w-[11rem] flex-1 flex-col gap-2 rounded-xl bg-[#a9835a]/12 px-3.5 py-3 sm:max-w-[15rem] sm:flex-none"
-          : "flex min-w-[11rem] flex-1 flex-col gap-2 rounded-xl bg-teal-50 px-3.5 py-3 sm:max-w-[15rem] sm:flex-none"
-      }
+      className={`flex min-w-[11rem] flex-1 flex-col gap-2 rounded-xl px-3.5 py-3 sm:max-w-[15rem] sm:flex-none ${styles.card}`}
     >
       <div className="flex items-start justify-between gap-2">
         <span className="text-sm font-semibold tabular-nums tracking-tight text-foreground">
@@ -100,7 +124,13 @@ function AgendaSlotCard({
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
             <DropdownMenuGroup>
-              {booked ? (
+              {slot.status === "BOOKED" ? (
+                <DropdownMenuItem onClick={() => onConfirm(slot)}>
+                  <CheckCircle2 className="size-4" />
+                  Confirmar cita
+                </DropdownMenuItem>
+              ) : null}
+              {hasCustomer ? (
                 <DropdownMenuItem onClick={() => onRelease(slot)}>
                   <RotateCcw className="size-4" />
                   Liberar reserva
@@ -118,17 +148,11 @@ function AgendaSlotCard({
         </DropdownMenu>
       </div>
 
-      <Badge
-        className={
-          booked
-            ? "w-fit border-transparent bg-[#a9835a] text-white"
-            : "w-fit border-transparent bg-teal-700 text-white"
-        }
-      >
-        {booked ? "Reservada" : "Libre"}
+      <Badge className={`w-fit border-transparent text-white ${styles.badge}`}>
+        {styles.label}
       </Badge>
 
-      {booked ? (
+      {hasCustomer ? (
         <div className="min-w-0 text-sm">
           <p className="truncate font-medium text-foreground">
             {slot.customerName}
@@ -152,6 +176,7 @@ export function AppointmentsAgenda({
   isLoading,
   onDelete,
   onRelease,
+  onConfirm,
 }: AppointmentsAgendaProps) {
   if (isLoading) {
     return (
@@ -224,6 +249,7 @@ export function AppointmentsAgenda({
                   slot={slot}
                   onDelete={onDelete}
                   onRelease={onRelease}
+                  onConfirm={onConfirm}
                 />
               ))}
             </div>

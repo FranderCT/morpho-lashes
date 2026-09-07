@@ -1,5 +1,9 @@
 import { NextResponse } from "next/server";
-import { deleteSlot, releaseSlot } from "@/app/api/appointments/repository";
+import {
+  confirmSlot,
+  deleteSlot,
+  releaseSlot,
+} from "@/app/api/appointments/repository";
 
 export async function DELETE(
   _request: Request,
@@ -16,15 +20,24 @@ export async function DELETE(
   return NextResponse.json({ ok: true });
 }
 
-/** Liberar una reserva: el horario vuelve a AVAILABLE sin borrar el slot. */
+/**
+ * Cambia el estado de una reserva.
+ * Body: { action: "release" | "confirm" }. Sin body, libera (compat).
+ */
 export async function PATCH(
-  _request: Request,
+  request: Request,
   { params }: { params: Promise<{ idSlot: string }> }
 ) {
   const { idSlot } = await params;
-  const released = await releaseSlot(idSlot);
+  const body = await request.json().catch(() => null);
+  const action = body?.action ?? "release";
 
-  if (!released) {
+  const ok =
+    action === "confirm"
+      ? await confirmSlot(idSlot)
+      : await releaseSlot(idSlot);
+
+  if (!ok) {
     return NextResponse.json({ error: "NOT_BOOKED" }, { status: 409 });
   }
 

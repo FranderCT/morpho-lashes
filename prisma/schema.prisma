@@ -27,6 +27,7 @@ model User {
 enum AppointmentStatus {
   AVAILABLE
   BOOKED
+  CONFIRMED
 }
 
 model AppointmentSlot {

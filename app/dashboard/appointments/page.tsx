@@ -80,11 +80,27 @@ export default function AppointmentsPage() {
     mutationFn: async (idSlot: string) => {
       const response = await fetch(`/api/appointments/${idSlot}`, {
         method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "release" }),
       });
       if (!response.ok) throw new Error("No se pudo liberar la reserva.");
     },
     onSuccess: () => {
       setSlotToRelease(null);
+      void queryClient.invalidateQueries({ queryKey: ["appointment-slots"] });
+    },
+  });
+
+  const confirmMutation = useMutation({
+    mutationFn: async (idSlot: string) => {
+      const response = await fetch(`/api/appointments/${idSlot}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "confirm" }),
+      });
+      if (!response.ok) throw new Error("No se pudo confirmar la cita.");
+    },
+    onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: ["appointment-slots"] });
     },
   });
@@ -156,6 +172,7 @@ export default function AppointmentsPage() {
           isLoading={isLoading}
           onDelete={setSlotToDelete}
           onRelease={setSlotToRelease}
+          onConfirm={(slot) => confirmMutation.mutate(slot.idSlot)}
         />
       </div>
 
