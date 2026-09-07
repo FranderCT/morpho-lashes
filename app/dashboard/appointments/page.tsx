@@ -8,9 +8,10 @@ import { ImportScheduleDialog } from "@/components/import-schedule-dialog";
 import { Button } from "@/components/ui/button";
 import { formatWeekRange } from "@/lib/format-date";
 import { getMondayOfWeek } from "@/lib/schedule-week";
-import { AppointmentsTable } from "./appointments-table";
+import { AppointmentsAgenda } from "./appointments-agenda";
 import { CreateSlotDialog } from "./create-slot-dialog";
 import { DeleteSlotDialog } from "./delete-slot-dialog";
+import { ReleaseSlotDialog } from "./release-slot-dialog";
 import {
   addDays,
   fetchAppointmentSlots,
@@ -23,6 +24,9 @@ export default function AppointmentsPage() {
   const [createOpen, setCreateOpen] = useState(false);
   const [createKey, setCreateKey] = useState(0);
   const [slotToDelete, setSlotToDelete] = useState<AppointmentSlot | null>(null);
+  const [slotToRelease, setSlotToRelease] = useState<AppointmentSlot | null>(
+    null
+  );
 
   function handleCreateOpenChange(open: boolean) {
     setCreateOpen(open);
@@ -68,6 +72,19 @@ export default function AppointmentsPage() {
     },
     onSuccess: () => {
       setSlotToDelete(null);
+      void queryClient.invalidateQueries({ queryKey: ["appointment-slots"] });
+    },
+  });
+
+  const releaseMutation = useMutation({
+    mutationFn: async (idSlot: string) => {
+      const response = await fetch(`/api/appointments/${idSlot}`, {
+        method: "PATCH",
+      });
+      if (!response.ok) throw new Error("No se pudo liberar la reserva.");
+    },
+    onSuccess: () => {
+      setSlotToRelease(null);
       void queryClient.invalidateQueries({ queryKey: ["appointment-slots"] });
     },
   });
@@ -133,10 +150,12 @@ export default function AppointmentsPage() {
       </div>
 
       <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-        <AppointmentsTable
+        <AppointmentsAgenda
+          weekStart={weekStart}
           slots={weekSlots}
           isLoading={isLoading}
           onDelete={setSlotToDelete}
+          onRelease={setSlotToRelease}
         />
       </div>
 
@@ -145,6 +164,13 @@ export default function AppointmentsPage() {
         isPending={deleteMutation.isPending}
         onClose={() => setSlotToDelete(null)}
         onConfirm={(idSlot) => deleteMutation.mutate(idSlot)}
+      />
+
+      <ReleaseSlotDialog
+        slot={slotToRelease}
+        isPending={releaseMutation.isPending}
+        onClose={() => setSlotToRelease(null)}
+        onConfirm={(idSlot) => releaseMutation.mutate(idSlot)}
       />
     </div>
   );

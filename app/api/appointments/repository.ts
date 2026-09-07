@@ -11,3 +11,16 @@ export function createSlot(startAt: Date) {
 export function deleteSlot(idSlot: string) {
   return prisma.appointmentSlot.delete({ where: { idSlot } });
 }
+
+/** Cancels a booking and returns the slot to the public schedule. */
+export async function releaseSlot(idSlot: string) {
+  const result = await prisma.appointmentSlot.updateMany({
+    where: { idSlot, status: "BOOKED" },
+    data: {
+      status: "AVAILABLE",
+      customerName: null,
+      customerPhone: null,
+    },
+  });
+  return result.count > 0;
+}
