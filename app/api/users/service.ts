@@ -1,5 +1,5 @@
 import bcrypt from "bcryptjs";
-import { signJwt } from "@/src/lib/jwt";
+import { signJwt } from "@/lib/jwt";
 import {
   createUser,
   findUserByEmail,

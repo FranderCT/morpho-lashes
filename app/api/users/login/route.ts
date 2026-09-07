@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AUTH_COOKIE_NAME, authCookieOptions } from "@/src/lib/auth-cookie";
+import { AUTH_COOKIE_NAME, authCookieOptions } from "@/lib/auth-cookie";
 import { loginSchema } from "@/app/api/users/schema";
 import { loginUser, toPublicUser } from "@/app/api/users/service";
 

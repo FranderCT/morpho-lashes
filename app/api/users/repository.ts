@@ -1,4 +1,4 @@
-import { prisma } from "@/src/lib/prisma";
+import { prisma } from "@/lib/prisma";
 
 export function findUserByEmail(email: string) {
   return prisma.user.findFirst({ where: { email, deletedAt: null } });

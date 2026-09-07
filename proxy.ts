@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { AUTH_COOKIE_NAME } from "@/src/lib/auth-cookie";
-import { verifyJwt } from "@/src/lib/jwt";
+import { AUTH_COOKIE_NAME } from "@/lib/auth-cookie";
+import { verifyJwt } from "@/lib/jwt";
 
 export async function proxy(request: NextRequest) {
   const token = request.cookies.get(AUTH_COOKIE_NAME)?.value;
