@@ -1,5 +1,5 @@
+import Image from "next/image"
 import { LoginForm } from "@/components/login-form"
-import { LashMotif } from "@/components/lash-motif"
 
 export default function Page() {
   return (
@@ -11,7 +11,16 @@ export default function Page() {
       </div>
 
       <div className="relative hidden overflow-hidden bg-[#1b1512] md:flex md:w-[48%] lg:w-[55%]">
-        <LashMotif className="absolute -right-6 top-1/2 h-[65%] w-auto -translate-y-1/2 text-[#c9a06a]" />
+        <Image
+          src="/login-bg.jpg"
+          alt=""
+          fill
+          priority
+          sizes="55vw"
+          className="object-cover object-[50%_28%]"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-[#1b1512] via-[#1b1512]/45 to-[#1b1512]/10" />
+        <div className="absolute inset-0 bg-[#1b1512]/10" />
 
         <div className="relative z-10 flex flex-1 flex-col justify-between p-12 lg:p-16">
           <span className="font-[family-name:var(--font-display)] text-sm italic tracking-wide text-[#c9a06a]">
