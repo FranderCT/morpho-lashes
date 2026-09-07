@@ -2,7 +2,13 @@
 
 import { useMemo, useReducer, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, ImageUp, X } from "lucide-react";
+import {
+  AlertTriangle,
+  ChevronLeft,
+  ChevronRight,
+  ImageUp,
+  X,
+} from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -16,24 +22,19 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Field, FieldLabel } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
-import { timeFormatter } from "@/lib/format-date";
+import {
+  formatWeekRange,
+  longDateFormatter,
+  timeFormatter,
+} from "@/lib/format-date";
 import {
   getMondayOfWeek,
   resolveScheduleForWeek,
   type RawScheduleItem,
 } from "@/lib/schedule-week";
 
-const DAY_LABELS: Record<string, string> = {
-  LUNES: "Lunes",
-  MARTES: "Martes",
-  MIERCOLES: "Miércoles",
-  JUEVES: "Jueves",
-  VIERNES: "Viernes",
-  SABADO: "Sábado",
-  DOMINGO: "Domingo",
-};
+const WEEKDAY_SHORT = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"] as const;
 
 function toDateInputValue(date: Date): string {
   const year = date.getFullYear();
@@ -45,6 +46,21 @@ function toDateInputValue(date: Date): string {
 function parseDateInputValue(value: string): Date {
   const [year, month, day] = value.split("-").map(Number);
   return new Date(year, month - 1, day);
+}
+
+function shiftWeekStart(weekStart: string, days: number): string {
+  const next = parseDateInputValue(weekStart);
+  next.setDate(next.getDate() + days);
+  return toDateInputValue(getMondayOfWeek(next));
+}
+
+function weekDaysFromMonday(weekStart: string): Date[] {
+  const monday = parseDateInputValue(weekStart);
+  return Array.from({ length: 7 }, (_, index) => {
+    const day = new Date(monday);
+    day.setDate(monday.getDate() + index);
+    return day;
+  });
 }
 
 function fileToDataUrl(file: File): Promise<string> {
@@ -249,20 +265,78 @@ export function ImportScheduleDialog() {
 
         {state.rawItems && (
           <div className="flex flex-col gap-4">
-            <Field className="max-w-[220px]">
-              <FieldLabel htmlFor="week-start">Semana del (lunes)</FieldLabel>
-              <Input
-                id="week-start"
-                type="date"
-                value={state.weekStart}
-                onChange={(event) =>
-                  dispatch({
-                    type: "set-week-start",
-                    weekStart: event.target.value,
-                  })
-                }
-                className="h-10"
-              />
+            <Field>
+              <FieldLabel>Semana a importar</FieldLabel>
+              <div className="flex flex-col gap-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-1">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label="Semana anterior"
+                      onClick={() =>
+                        dispatch({
+                          type: "set-week-start",
+                          weekStart: shiftWeekStart(state.weekStart, -7),
+                        })
+                      }
+                    >
+                      <ChevronLeft className="size-4" />
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() =>
+                        dispatch({
+                          type: "set-week-start",
+                          weekStart: toDateInputValue(
+                            getMondayOfWeek(new Date())
+                          ),
+                        })
+                      }
+                    >
+                      Esta semana
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="icon"
+                      aria-label="Semana siguiente"
+                      onClick={() =>
+                        dispatch({
+                          type: "set-week-start",
+                          weekStart: shiftWeekStart(state.weekStart, 7),
+                        })
+                      }
+                    >
+                      <ChevronRight className="size-4" />
+                    </Button>
+                  </div>
+                  <span className="text-sm font-medium capitalize tabular-nums">
+                    {formatWeekRange(parseDateInputValue(state.weekStart))}
+                  </span>
+                </div>
+
+                <div
+                  className="grid grid-cols-7 gap-1.5"
+                  aria-hidden="true"
+                >
+                  {weekDaysFromMonday(state.weekStart).map((day, index) => (
+                    <div
+                      key={toDateInputValue(day)}
+                      className="flex flex-col items-center gap-0.5 rounded-md border border-border/70 bg-muted/40 py-2 text-xs"
+                    >
+                      <span className="font-medium text-muted-foreground">
+                        {WEEKDAY_SHORT[index]}
+                      </span>
+                      <span className="tabular-nums text-foreground">
+                        {day.getDate()}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
             </Field>
 
             {visibleItems.length === 0 ? (
@@ -279,8 +353,8 @@ export function ImportScheduleDialog() {
                       className="flex items-center justify-between gap-3 rounded-md border px-3 py-2"
                     >
                       <div className="flex flex-col gap-0.5">
-                        <span className="text-sm font-medium">
-                          {DAY_LABELS[item.day] ?? item.day}{" "}
+                        <span className="text-sm font-medium capitalize">
+                          {longDateFormatter.format(date)}{" "}
                           <span className="font-normal text-muted-foreground">
                             · {timeFormatter.format(date)}
                           </span>
