@@ -23,3 +23,20 @@ model User {
 
   @@map("users")
 }
+
+enum AppointmentStatus {
+  AVAILABLE
+  BOOKED
+}
+
+model AppointmentSlot {
+  idSlot        String            @id @default(uuid())
+  startAt       DateTime
+  status        AppointmentStatus @default(AVAILABLE)
+  customerName  String?
+  customerPhone String?
+  createdAt     DateTime          @default(now())
+  updatedAt     DateTime          @updatedAt
+
+  @@map("appointment_slots")
+}

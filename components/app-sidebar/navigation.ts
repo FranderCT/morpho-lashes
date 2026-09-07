@@ -1,4 +1,4 @@
-import { Home, type LucideIcon } from "lucide-react";
+import { CalendarDays, Home, type LucideIcon } from "lucide-react";
 
 export type NavItem = {
   href: string;
@@ -31,6 +31,7 @@ export const navGroups: NavGroup[] = [
     label: "General",
     items: [
       { href: "/dashboard", label: "Inicio", icon: Home, exact: true, primary: true },
+      { href: "/dashboard/appointments", label: "Citas", icon: CalendarDays, primary: true },
     ],
   },
 ];

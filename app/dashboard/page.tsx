@@ -2,10 +2,12 @@ import { Card, CardDescription, CardHeader, CardTitle } from "@/components/ui/ca
 
 export default function DashboardPage() {
   return (
-    <div className="flex flex-col gap-4">
+    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div>
-        <h1 className="text-2xl font-semibold">Inicio</h1>
-        <p className="text-muted-foreground">Bienvenida al panel de Morpho Lashes.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Inicio</h1>
+        <p className="mt-0.5 text-sm text-muted-foreground">
+          Bienvenida al panel de Morpho Lashes.
+        </p>
       </div>
 
       <Card>
