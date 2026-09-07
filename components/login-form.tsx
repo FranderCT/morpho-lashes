@@ -6,13 +6,6 @@ import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card"
-import {
   Field,
   FieldDescription,
   FieldGroup,
@@ -48,7 +41,7 @@ export function LoginForm({
         return
       }
 
-      router.push("/")
+      router.push("/dashboard")
       router.refresh()
     } catch {
       setError("No se pudo conectar con el servidor. Intenta de nuevo.")
@@ -58,55 +51,58 @@ export function LoginForm({
   }
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle>Inicia sesión en tu cuenta</CardTitle>
-          <CardDescription>
-            Ingresa tu correo y contraseña para continuar
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit}>
-            <FieldGroup>
-              <Field data-invalid={!!error || undefined}>
-                <FieldLabel htmlFor="email">Correo</FieldLabel>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  value={email}
-                  onChange={(event) => setEmail(event.target.value)}
-                  aria-invalid={!!error || undefined}
-                  autoComplete="email"
-                  required
-                />
-              </Field>
-              <Field data-invalid={!!error || undefined}>
-                <FieldLabel htmlFor="password">Contraseña</FieldLabel>
-                <Input
-                  id="password"
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  aria-invalid={!!error || undefined}
-                  autoComplete="current-password"
-                  required
-                />
-                {error ? <FieldDescription>{error}</FieldDescription> : null}
-              </Field>
-              <Field>
-                <Button type="submit" disabled={isSubmitting}>
-                  {isSubmitting ? (
-                    <Spinner data-icon="inline-start" />
-                  ) : null}
-                  Iniciar sesión
-                </Button>
-              </Field>
-            </FieldGroup>
-          </form>
-        </CardContent>
-      </Card>
+    <div className={cn("flex flex-col gap-10", className)} {...props}>
+      <div>
+        <p className="font-[family-name:var(--font-display)] text-3xl italic text-foreground">
+          Bienvenida de nuevo
+        </p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Inicia sesión para continuar en tu panel.
+        </p>
+      </div>
+
+      <form onSubmit={handleSubmit}>
+        <FieldGroup className="gap-6">
+          <Field data-invalid={!!error || undefined}>
+            <FieldLabel htmlFor="email">Correo</FieldLabel>
+            <Input
+              id="email"
+              type="email"
+              placeholder="tucorreo@ejemplo.com"
+              value={email}
+              onChange={(event) => setEmail(event.target.value)}
+              aria-invalid={!!error || undefined}
+              autoComplete="email"
+              className="h-11"
+              required
+            />
+          </Field>
+          <Field data-invalid={!!error || undefined}>
+            <FieldLabel htmlFor="password">Contraseña</FieldLabel>
+            <Input
+              id="password"
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              aria-invalid={!!error || undefined}
+              autoComplete="current-password"
+              className="h-11"
+              required
+            />
+            {error ? <FieldDescription>{error}</FieldDescription> : null}
+          </Field>
+          <Field>
+            <Button
+              type="submit"
+              disabled={isSubmitting}
+              className="h-11 bg-[#1b1512] text-[#f6efe6] hover:bg-[#2a221d]"
+            >
+              {isSubmitting ? <Spinner data-icon="inline-start" /> : null}
+              Iniciar sesión
+            </Button>
+          </Field>
+        </FieldGroup>
+      </form>
     </div>
   )
 }

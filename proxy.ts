@@ -7,6 +7,10 @@ export async function proxy(request: NextRequest) {
   const payload = token ? await verifyJwt(token) : null;
 
   if (!payload) {
+    if (request.nextUrl.pathname.startsWith("/dashboard")) {
+      const loginUrl = new URL("/login", request.url);
+      return NextResponse.redirect(loginUrl);
+    }
     return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
   }
 
@@ -17,5 +21,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/api/users/me"],
+  matcher: ["/api/users/me", "/api/assistant/:path*", "/dashboard/:path*"],
 };
