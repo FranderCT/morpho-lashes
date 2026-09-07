@@ -2,11 +2,19 @@ import bcrypt from "bcryptjs";
 import { signJwt } from "@/lib/jwt";
 import {
   createUser,
+  findAnyUserByEmail,
+  findAnyUserByUsername,
   findUserByEmail,
   findUserById,
-  findUserByUsername,
+  listUsers as listUsersRepository,
+  softDeleteUser,
+  updateUser as updateUserRepository,
 } from "@/app/api/users/repository";
-import type { LoginInput, RegisterInput } from "@/app/api/users/schema";
+import type {
+  LoginInput,
+  RegisterInput,
+  UpdateUserInput,
+} from "@/app/api/users/schema";
 
 const SALT_ROUNDS = 10;
 
@@ -18,8 +26,8 @@ export function toPublicUser<T extends { passwordHash: string }>(user: T) {
 
 export async function registerUser(input: RegisterInput) {
   const [existingEmail, existingUsername] = await Promise.all([
-    findUserByEmail(input.email),
-    findUserByUsername(input.username),
+    findAnyUserByEmail(input.email),
+    findAnyUserByUsername(input.username),
   ]);
 
   if (existingEmail || existingUsername) {
@@ -58,4 +66,49 @@ export async function loginUser(input: LoginInput) {
 
 export async function getUserById(idUser: string) {
   return findUserById(idUser);
+}
+
+export async function getUsers() {
+  const users = await listUsersRepository();
+  return users.map(toPublicUser);
+}
+
+export async function updateUser(idUser: string, input: UpdateUserInput) {
+  const user = await findUserById(idUser);
+  if (!user) {
+    return { error: "NOT_FOUND" as const };
+  }
+
+  const [existingEmail, existingUsername] = await Promise.all([
+    input.email ? findAnyUserByEmail(input.email) : null,
+    input.username ? findAnyUserByUsername(input.username) : null,
+  ]);
+
+  if (
+    (existingEmail && existingEmail.idUser !== idUser) ||
+    (existingUsername && existingUsername.idUser !== idUser)
+  ) {
+    return { error: "EMAIL_OR_USERNAME_TAKEN" as const };
+  }
+
+  const passwordHash = input.password
+    ? await bcrypt.hash(input.password, SALT_ROUNDS)
+    : undefined;
+  const updatedUser = await updateUserRepository(idUser, {
+    username: input.username,
+    email: input.email,
+    passwordHash,
+  });
+
+  return { user: updatedUser };
+}
+
+export async function deleteUser(idUser: string) {
+  const user = await findUserById(idUser);
+  if (!user) {
+    return { error: "NOT_FOUND" as const };
+  }
+
+  await softDeleteUser(idUser);
+  return { user };
 }

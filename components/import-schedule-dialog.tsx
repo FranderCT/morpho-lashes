@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useRef, useState } from "react";
+import { useMemo, useReducer, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { AlertTriangle, ImageUp, X } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +18,7 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { timeFormatter } from "@/lib/format-date";
 import {
   getMondayOfWeek,
   resolveScheduleForWeek,
@@ -33,12 +34,6 @@ const DAY_LABELS: Record<string, string> = {
   SABADO: "Sábado",
   DOMINGO: "Domingo",
 };
-
-const timeFormatter = new Intl.DateTimeFormat("es", {
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-});
 
 function toDateInputValue(date: Date): string {
   const year = date.getFullYear();
@@ -61,19 +56,121 @@ function fileToDataUrl(file: File): Promise<string> {
   });
 }
 
+type DialogState = {
+  open: boolean;
+  rawItems: RawScheduleItem[] | null;
+  excluded: Set<number>;
+  weekStart: string;
+  error: string | null;
+  isAnalyzing: boolean;
+};
+
+type DialogAction =
+  | { type: "open-change"; open: boolean }
+  | { type: "set-week-start"; weekStart: string }
+  | { type: "analyze-start" }
+  | { type: "analyze-success"; items: RawScheduleItem[] }
+  | { type: "analyze-error"; message: string }
+  | { type: "exclude"; index: number };
+
+function initialDialogState(): DialogState {
+  return {
+    open: false,
+    rawItems: null,
+    excluded: new Set(),
+    weekStart: toDateInputValue(getMondayOfWeek(new Date())),
+    error: null,
+    isAnalyzing: false,
+  };
+}
+
+function dialogReducer(state: DialogState, action: DialogAction): DialogState {
+  switch (action.type) {
+    case "open-change":
+      if (!action.open) return initialDialogState();
+      return { ...state, open: true };
+    case "set-week-start":
+      return { ...state, weekStart: action.weekStart };
+    case "analyze-start":
+      return {
+        ...state,
+        error: null,
+        rawItems: null,
+        isAnalyzing: true,
+      };
+    case "analyze-success":
+      return {
+        ...state,
+        isAnalyzing: false,
+        error: null,
+        excluded: new Set(),
+        rawItems: action.items,
+      };
+    case "analyze-error":
+      return {
+        ...state,
+        isAnalyzing: false,
+        error: action.message,
+      };
+    case "exclude":
+      return {
+        ...state,
+        excluded: new Set(state.excluded).add(action.index),
+      };
+    default:
+      return state;
+  }
+}
+
 export function ImportScheduleDialog() {
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [open, setOpen] = useState(false);
-  const [rawItems, setRawItems] = useState<RawScheduleItem[] | null>(null);
-  const [excluded, setExcluded] = useState<Set<number>>(new Set());
-  const [weekStart, setWeekStart] = useState(() =>
-    toDateInputValue(getMondayOfWeek(new Date()))
-  );
-  const [error, setError] = useState<string | null>(null);
+  const [state, dispatch] = useReducer(dialogReducer, undefined, initialDialogState);
 
-  const analyzeMutation = useMutation({
-    mutationFn: async (file: File) => {
+  const importMutation = useMutation({
+    mutationFn: async (startAts: string[]) => {
+      const response = await fetch("/api/appointments/bulk", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ startAts }),
+      });
+      if (!response.ok) throw new Error("No se pudieron crear los horarios.");
+    },
+    onSuccess: () => {
+      dispatch({ type: "open-change", open: false });
+      if (fileInputRef.current) fileInputRef.current.value = "";
+      void queryClient.invalidateQueries({ queryKey: ["appointment-slots"] });
+    },
+  });
+
+  const resolvedItems = useMemo(() => {
+    if (!state.rawItems) return null;
+    const monday = getMondayOfWeek(parseDateInputValue(state.weekStart));
+    return resolveScheduleForWeek(state.rawItems, monday);
+  }, [state.rawItems, state.weekStart]);
+
+  const visibleItems = useMemo(() => {
+    const items: Array<
+      NonNullable<typeof resolvedItems>[number] & { index: number }
+    > = [];
+    for (const [index, item] of (resolvedItems ?? []).entries()) {
+      if (!state.excluded.has(index)) {
+        items.push({ ...item, index });
+      }
+    }
+    return items;
+  }, [resolvedItems, state.excluded]);
+
+  function handleOpenChange(nextOpen: boolean) {
+    dispatch({ type: "open-change", open: nextOpen });
+    if (!nextOpen && fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  }
+
+  async function analyzeFile(file: File) {
+    dispatch({ type: "analyze-start" });
+    try {
       const imageDataUrl = await fileToDataUrl(file);
       const response = await fetch("/api/appointments/schedule-import", {
         method: "POST",
@@ -86,72 +183,29 @@ export function ImportScheduleDialog() {
         );
       }
       const data = await response.json();
-      return data.items as RawScheduleItem[];
-    },
-    onSuccess: (result) => {
-      setError(null);
-      setExcluded(new Set());
-      setRawItems(result);
-    },
-    onError: (mutationError: Error) => {
-      setError(mutationError.message);
-    },
-  });
-
-  const importMutation = useMutation({
-    mutationFn: async (startAts: string[]) => {
-      const response = await fetch("/api/appointments/bulk", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ startAts }),
+      dispatch({
+        type: "analyze-success",
+        items: data.items as RawScheduleItem[],
       });
-      if (!response.ok) throw new Error("No se pudieron crear los horarios.");
-    },
-    onSuccess: () => {
-      handleOpenChange(false);
-      void queryClient.invalidateQueries({ queryKey: ["appointment-slots"] });
-    },
-  });
-
-  const resolvedItems = useMemo(() => {
-    if (!rawItems) return null;
-    const monday = getMondayOfWeek(parseDateInputValue(weekStart));
-    return resolveScheduleForWeek(rawItems, monday);
-  }, [rawItems, weekStart]);
-
-  const visibleItems = useMemo(
-    () =>
-      (resolvedItems ?? [])
-        .map((item, index) => ({ ...item, index }))
-        .filter((item) => !excluded.has(item.index)),
-    [resolvedItems, excluded]
-  );
-
-  function handleOpenChange(nextOpen: boolean) {
-    setOpen(nextOpen);
-    if (!nextOpen) {
-      setRawItems(null);
-      setExcluded(new Set());
-      setError(null);
-      setWeekStart(toDateInputValue(getMondayOfWeek(new Date())));
-      if (fileInputRef.current) fileInputRef.current.value = "";
+    } catch (analyzeError) {
+      dispatch({
+        type: "analyze-error",
+        message:
+          analyzeError instanceof Error
+            ? analyzeError.message
+            : "No se pudo leer la imagen.",
+      });
     }
   }
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
     if (!file) return;
-    setError(null);
-    setRawItems(null);
-    analyzeMutation.mutate(file);
-  }
-
-  function removeItem(index: number) {
-    setExcluded((current) => new Set(current).add(index));
+    void analyzeFile(file);
   }
 
   return (
-    <Dialog open={open} onOpenChange={handleOpenChange}>
+    <Dialog open={state.open} onOpenChange={handleOpenChange}>
       <DialogTrigger render={<Button variant="outline" />}>
         <ImageUp className="size-4" />
         Importar desde foto
@@ -166,35 +220,47 @@ export function ImportScheduleDialog() {
           </DialogDescription>
         </DialogHeader>
 
-        {!rawItems && (
+        {!state.rawItems && (
           <div className="flex flex-col gap-3">
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/png,image/jpeg,image/webp,image/gif"
-              onChange={handleFileChange}
-              disabled={analyzeMutation.isPending}
-              className="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium"
-            />
-            {analyzeMutation.isPending && (
+            <Field>
+              <FieldLabel htmlFor="schedule-image">Imagen del horario</FieldLabel>
+              <input
+                id="schedule-image"
+                ref={fileInputRef}
+                type="file"
+                accept="image/png,image/jpeg,image/webp,image/gif"
+                onChange={handleFileChange}
+                disabled={state.isAnalyzing}
+                aria-label="Subir imagen del horario"
+                className="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium"
+              />
+            </Field>
+            {state.isAnalyzing && (
               <div className="flex items-center gap-2 text-sm text-muted-foreground">
                 <Spinner />
                 Leyendo la imagen…
               </div>
             )}
-            {error && <p className="text-sm text-destructive">{error}</p>}
+            {state.error && (
+              <p className="text-sm text-destructive">{state.error}</p>
+            )}
           </div>
         )}
 
-        {rawItems && (
+        {state.rawItems && (
           <div className="flex flex-col gap-4">
             <Field className="max-w-[220px]">
               <FieldLabel htmlFor="week-start">Semana del (lunes)</FieldLabel>
               <Input
                 id="week-start"
                 type="date"
-                value={weekStart}
-                onChange={(event) => setWeekStart(event.target.value)}
+                value={state.weekStart}
+                onChange={(event) =>
+                  dispatch({
+                    type: "set-week-start",
+                    weekStart: event.target.value,
+                  })
+                }
                 className="h-10"
               />
             </Field>
@@ -231,7 +297,10 @@ export function ImportScheduleDialog() {
                         variant="ghost"
                         size="icon"
                         className="size-7"
-                        onClick={() => removeItem(item.index)}
+                        aria-label="Quitar horario"
+                        onClick={() =>
+                          dispatch({ type: "exclude", index: item.index })
+                        }
                       >
                         <X className="size-4" />
                       </Button>

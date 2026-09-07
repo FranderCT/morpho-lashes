@@ -12,10 +12,39 @@ export function findUserById(idUser: string) {
   return prisma.user.findFirst({ where: { idUser, deletedAt: null } });
 }
 
+export function findAnyUserByEmail(email: string) {
+  return prisma.user.findUnique({ where: { email } });
+}
+
+export function findAnyUserByUsername(username: string) {
+  return prisma.user.findUnique({ where: { username } });
+}
+
+export function listUsers() {
+  return prisma.user.findMany({
+    where: { deletedAt: null },
+    orderBy: { createdAt: "desc" },
+  });
+}
+
 export function createUser(data: {
   username: string;
   email: string;
   passwordHash: string;
 }) {
   return prisma.user.create({ data });
+}
+
+export function updateUser(
+  idUser: string,
+  data: { username?: string; email?: string; passwordHash?: string }
+) {
+  return prisma.user.update({ where: { idUser }, data });
+}
+
+export function softDeleteUser(idUser: string) {
+  return prisma.user.update({
+    where: { idUser },
+    data: { deletedAt: new Date() },
+  });
 }

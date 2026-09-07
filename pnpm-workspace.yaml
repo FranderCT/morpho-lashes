@@ -1,3 +1,7 @@
 allowBuilds:
   sharp: false
   unrs-resolver: false
+minimumReleaseAge: 10080
+trustPolicy: no-downgrade
+# Existing lockfile predates these policies; still enforce them on new resolutions.
+trustLockfile: true

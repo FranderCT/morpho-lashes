@@ -6,8 +6,10 @@ export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ idSlot: string }> }
 ) {
-  const { idSlot } = await params;
-  const body = await request.json().catch(() => null);
+  const [{ idSlot }, body] = await Promise.all([
+    params,
+    request.json().catch(() => null),
+  ]);
   const parsed = bookSlotSchema.safeParse(body);
 
   if (!parsed.success) {

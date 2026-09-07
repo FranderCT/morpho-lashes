@@ -14,22 +14,16 @@ import {
 import { Field, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import {
+  dayFormatter,
+  shortDateFormatter,
+  timeFormatter,
+} from "@/lib/format-date";
 
 type PublicSlot = {
   idSlot: string;
   startAt: string;
 };
-
-const dayFormatter = new Intl.DateTimeFormat("es", { weekday: "long" });
-const dateFormatter = new Intl.DateTimeFormat("es", {
-  day: "numeric",
-  month: "short",
-});
-const timeFormatter = new Intl.DateTimeFormat("es", {
-  hour: "numeric",
-  minute: "2-digit",
-  hour12: true,
-});
 
 async function fetchAvailableSlots(): Promise<PublicSlot[]> {
   const response = await fetch("/api/public/appointments");
@@ -126,7 +120,7 @@ export default function AgendarPage() {
           Listo, quedó reservado tu horario del{" "}
           <span className="font-medium">
             {dayFormatter.format(new Date(confirmedSlot.startAt))}{" "}
-            {dateFormatter.format(new Date(confirmedSlot.startAt))}
+            {shortDateFormatter.format(new Date(confirmedSlot.startAt))}
           </span>{" "}
           a las{" "}
           <span className="font-medium">
@@ -155,7 +149,7 @@ export default function AgendarPage() {
                     {dayFormatter.format(sample)}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {dateFormatter.format(sample)}
+                    {shortDateFormatter.format(sample)}
                   </p>
                 </div>
                 <div className="flex flex-1 flex-wrap gap-2">
@@ -187,7 +181,7 @@ export default function AgendarPage() {
               {selectedSlot && (
                 <>
                   {dayFormatter.format(new Date(selectedSlot.startAt))}{" "}
-                  {dateFormatter.format(new Date(selectedSlot.startAt))}, a
+                  {shortDateFormatter.format(new Date(selectedSlot.startAt))}, a
                   las {timeFormatter.format(new Date(selectedSlot.startAt))}.
                 </>
               )}
