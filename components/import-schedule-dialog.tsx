@@ -194,8 +194,22 @@ export function ImportScheduleDialog() {
         body: JSON.stringify({ imageDataUrl }),
       });
       if (!response.ok) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        const messages: Record<string, string> = {
+          ASSISTANT_NOT_CONFIGURED:
+            "La IA no está configurada. Revisá las variables de entorno.",
+          ASSISTANT_AUTH_ERROR:
+            "La credencial de la IA no es válida. Revisá DEEPSEEK_API_KEY.",
+          ASSISTANT_TIMEOUT:
+            "La IA tardó demasiado en responder. Intentá nuevamente.",
+          ASSISTANT_PROVIDER_ERROR:
+            "El servicio de IA no pudo procesar la imagen. Intentá nuevamente.",
+        };
         throw new Error(
-          "No se pudo leer la imagen. Probá con una foto más clara."
+          messages[body?.error ?? ""] ??
+            "No se pudo leer la imagen. Probá con una foto más clara."
         );
       }
       const data = await response.json();

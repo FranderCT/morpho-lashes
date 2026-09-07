@@ -31,6 +31,13 @@ export async function POST(request: NextRequest) {
     }
 
     if (error instanceof AssistantProviderError) {
+      if (error.status === 401 || error.status === 403) {
+        return NextResponse.json(
+          { error: "ASSISTANT_AUTH_ERROR" },
+          { status: 503 }
+        );
+      }
+
       return NextResponse.json(
         { error: "ASSISTANT_PROVIDER_ERROR" },
         { status: 502 }
