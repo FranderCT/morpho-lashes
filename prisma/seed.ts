@@ -18,6 +18,34 @@ async function main() {
   });
 
   console.log("Seeded user:", user.idUser, user.username, user.email);
+
+  const existingServices = await prisma.serviceType.count({
+    where: { deletedAt: null },
+  });
+
+  if (existingServices === 0) {
+    await prisma.serviceType.createMany({
+      data: [
+        {
+          name: "Extensiones clásicas",
+          description:
+            "Aplicación de una extensión por pestaña natural para un look natural y definido.",
+          priceCents: 45000,
+          durationMinutes: 120,
+          isActive: true,
+        },
+        {
+          name: "Extensiones volumen",
+          description:
+            "Abundancia y densidad con abanicos ligeros para un acabado más intenso.",
+          priceCents: 65000,
+          durationMinutes: 150,
+          isActive: true,
+        },
+      ],
+    });
+    console.log("Seeded sample service types");
+  }
 }
 
 main()

@@ -37,6 +37,8 @@ export const config = {
     "/api/assistant/:path*",
     "/api/appointments",
     "/api/appointments/:path*",
+    "/api/services",
+    "/api/services/:path*",
     "/dashboard/:path*",
   ],
 };

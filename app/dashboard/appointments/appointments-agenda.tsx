@@ -157,6 +157,16 @@ function AgendaSlotCard({
           <p className="truncate font-medium text-foreground">
             {slot.customerName}
           </p>
+          {slot.service ? (
+            <p className="truncate text-xs text-foreground/80">
+              {slot.service.name}
+            </p>
+          ) : null}
+          {slot.customerEmail ? (
+            <p className="truncate text-xs text-[#8a6a45]">
+              {slot.customerEmail}
+            </p>
+          ) : null}
           {slot.customerPhone ? (
             <p className="truncate text-xs text-[#8a6a45]">
               {slot.customerPhone}

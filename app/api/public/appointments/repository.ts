@@ -1,4 +1,6 @@
 import { prisma } from "@/lib/prisma";
+import { findActiveServiceById } from "@/app/api/services/repository";
+import type { BookSlotInput } from "./schema";
 
 export function listAvailableSlots() {
   return prisma.appointmentSlot.findMany({
@@ -8,14 +10,26 @@ export function listAvailableSlots() {
   });
 }
 
-export async function bookSlot(
-  idSlot: string,
-  customerName: string,
-  customerPhone: string
-) {
+export async function bookSlot(idSlot: string, input: BookSlotInput) {
+  const service = await findActiveServiceById(input.idService);
+  if (!service) {
+    return { error: "SERVICE_UNAVAILABLE" as const };
+  }
+
   const result = await prisma.appointmentSlot.updateMany({
     where: { idSlot, status: "AVAILABLE" },
-    data: { status: "BOOKED", customerName, customerPhone },
+    data: {
+      status: "BOOKED",
+      customerName: input.customerName,
+      customerEmail: input.customerEmail,
+      customerPhone: input.customerPhone,
+      idService: input.idService,
+    },
   });
-  return result.count > 0;
+
+  if (result.count === 0) {
+    return { error: "SLOT_UNAVAILABLE" as const };
+  }
+
+  return { ok: true as const };
 }

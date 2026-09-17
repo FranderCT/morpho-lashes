@@ -19,13 +19,15 @@ export async function POST(
     );
   }
 
-  const booked = await bookSlot(
-    idSlot,
-    parsed.data.customerName,
-    parsed.data.customerPhone
-  );
+  const result = await bookSlot(idSlot, parsed.data);
 
-  if (!booked) {
+  if ("error" in result) {
+    if (result.error === "SERVICE_UNAVAILABLE") {
+      return NextResponse.json(
+        { error: "SERVICE_UNAVAILABLE" },
+        { status: 400 }
+      );
+    }
     return NextResponse.json({ error: "SLOT_UNAVAILABLE" }, { status: 409 });
   }
 

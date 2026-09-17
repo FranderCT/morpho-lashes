@@ -2,7 +2,9 @@
 
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isValidPhoneNumber } from "react-phone-number-input";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { PhoneInput } from "@/components/phone-input";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,6 +24,10 @@ import {
   timeFormatter,
 } from "@/lib/format-date";
 import { getMondayOfWeek } from "@/lib/schedule-week";
+import {
+  formatDuration,
+  formatPriceCents,
+} from "@/lib/format-service";
 
 function addDays(date: Date, days: number): Date {
   const next = new Date(date);
@@ -34,11 +40,26 @@ type PublicSlot = {
   startAt: string;
 };
 
+type PublicService = {
+  idService: string;
+  name: string;
+  description: string;
+  priceCents: number;
+  durationMinutes: number;
+};
+
 async function fetchAvailableSlots(): Promise<PublicSlot[]> {
   const response = await fetch("/api/public/appointments");
   if (!response.ok) throw new Error("No se pudieron cargar los horarios.");
   const data = await response.json();
   return data.slots;
+}
+
+async function fetchPublicServices(): Promise<PublicService[]> {
+  const response = await fetch("/api/public/services");
+  if (!response.ok) throw new Error("No se pudieron cargar los servicios.");
+  const data = await response.json();
+  return data.services;
 }
 
 function groupByDay(slots: PublicSlot[]) {
@@ -56,7 +77,9 @@ export default function AgendarPage() {
   const queryClient = useQueryClient();
   const [weekStart, setWeekStart] = useState(() => getMondayOfWeek(new Date()));
   const [selectedSlot, setSelectedSlot] = useState<PublicSlot | null>(null);
+  const [idService, setIdService] = useState("");
   const [customerName, setCustomerName] = useState("");
+  const [customerEmail, setCustomerEmail] = useState("");
   const [customerPhone, setCustomerPhone] = useState("");
   const [bookingError, setBookingError] = useState<string | null>(null);
   const [confirmedSlot, setConfirmedSlot] = useState<PublicSlot | null>(null);
@@ -66,19 +89,45 @@ export default function AgendarPage() {
     queryFn: fetchAvailableSlots,
   });
 
+  const { data: services = [], isLoading: servicesLoading } = useQuery({
+    queryKey: ["public-services"],
+    queryFn: fetchPublicServices,
+  });
+
   const bookMutation = useMutation({
     mutationFn: async () => {
       if (!selectedSlot) return;
+      if (!idService) {
+        throw new Error("Elige el tipo de servicio.");
+      }
+      if (!isValidPhoneNumber(customerPhone)) {
+        throw new Error("Ingresa un número de teléfono válido.");
+      }
+
       const response = await fetch(
         `/api/public/appointments/${selectedSlot.idSlot}/book`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ customerName, customerPhone }),
+          body: JSON.stringify({
+            customerName,
+            customerEmail,
+            customerPhone,
+            idService,
+          }),
         }
       );
       if (response.status === 409) {
         throw new Error("Ese horario ya fue reservado. Elige otro.");
+      }
+      if (response.status === 400) {
+        const body = (await response.json().catch(() => null)) as {
+          error?: string;
+        } | null;
+        if (body?.error === "SERVICE_UNAVAILABLE") {
+          throw new Error("Ese servicio ya no está disponible.");
+        }
+        throw new Error("Revisa tus datos e inténtalo de nuevo.");
       }
       if (!response.ok) {
         throw new Error("No se pudo reservar. Intenta de nuevo.");
@@ -87,7 +136,9 @@ export default function AgendarPage() {
     onSuccess: () => {
       setConfirmedSlot(selectedSlot);
       setSelectedSlot(null);
+      setIdService("");
       setCustomerName("");
+      setCustomerEmail("");
       setCustomerPhone("");
       void queryClient.invalidateQueries({
         queryKey: ["public-appointment-slots"],
@@ -108,6 +159,10 @@ export default function AgendarPage() {
     [slots, weekStart, weekEnd]
   );
   const grouped = useMemo(() => groupByDay(weekSlots), [weekSlots]);
+
+  const selectedService = services.find(
+    (service) => service.idService === idService
+  );
 
   function openBooking(slot: PublicSlot) {
     setBookingError(null);
@@ -226,7 +281,7 @@ export default function AgendarPage() {
         open={!!selectedSlot}
         onOpenChange={(open) => !open && setSelectedSlot(null)}
       >
-        <DialogContent>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Confirma tu cita</DialogTitle>
             <DialogDescription>
@@ -242,6 +297,63 @@ export default function AgendarPage() {
 
           <form onSubmit={handleSubmit} className="flex flex-col gap-4">
             <Field data-invalid={!!bookingError || undefined}>
+              <FieldLabel>Tipo de servicio</FieldLabel>
+              {servicesLoading ? (
+                <p className="text-sm text-muted-foreground">
+                  Cargando servicios…
+                </p>
+              ) : services.length === 0 ? (
+                <p className="text-sm text-destructive">
+                  No hay servicios disponibles por ahora.
+                </p>
+              ) : (
+                <div className="flex flex-col gap-2">
+                  {services.map((service) => {
+                    const selected = idService === service.idService;
+                    return (
+                      <button
+                        key={service.idService}
+                        type="button"
+                        onClick={() => setIdService(service.idService)}
+                        className={`rounded-lg border px-3 py-2.5 text-left transition-colors ${
+                          selected
+                            ? "border-[#a9835a] bg-[#a9835a]/10"
+                            : "border-input hover:bg-muted/50"
+                        }`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <span className="text-sm font-medium">
+                            {service.name}
+                          </span>
+                          <span className="shrink-0 text-sm tabular-nums text-[#8a6a45]">
+                            {formatPriceCents(service.priceCents)}
+                          </span>
+                        </div>
+                        <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">
+                          {service.description}
+                        </p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          Tiempo estimado:{" "}
+                          {formatDuration(service.durationMinutes)}
+                        </p>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </Field>
+
+            {selectedService ? (
+              <p className="rounded-lg bg-muted/60 px-3 py-2 text-xs text-muted-foreground">
+                Elegiste <span className="font-medium text-foreground">{selectedService.name}</span>
+                {" · "}
+                {formatPriceCents(selectedService.priceCents)}
+                {" · "}
+                {formatDuration(selectedService.durationMinutes)}
+              </p>
+            ) : null}
+
+            <Field data-invalid={!!bookingError || undefined}>
               <FieldLabel htmlFor="customerName">Nombre</FieldLabel>
               <Input
                 id="customerName"
@@ -251,15 +363,27 @@ export default function AgendarPage() {
                 minLength={2}
               />
             </Field>
+
+            <Field data-invalid={!!bookingError || undefined}>
+              <FieldLabel htmlFor="customerEmail">Correo</FieldLabel>
+              <Input
+                id="customerEmail"
+                type="email"
+                autoComplete="email"
+                value={customerEmail}
+                onChange={(event) => setCustomerEmail(event.target.value)}
+                required
+              />
+            </Field>
+
             <Field data-invalid={!!bookingError || undefined}>
               <FieldLabel htmlFor="customerPhone">WhatsApp / Teléfono</FieldLabel>
-              <Input
+              <PhoneInput
                 id="customerPhone"
-                type="tel"
                 value={customerPhone}
-                onChange={(event) => setCustomerPhone(event.target.value)}
+                onChange={setCustomerPhone}
                 required
-                minLength={6}
+                aria-invalid={!!bookingError}
               />
               {bookingError && (
                 <p className="text-sm text-destructive">{bookingError}</p>
@@ -274,7 +398,10 @@ export default function AgendarPage() {
               >
                 Cancelar
               </Button>
-              <Button type="submit" disabled={bookMutation.isPending}>
+              <Button
+                type="submit"
+                disabled={bookMutation.isPending || services.length === 0}
+              >
                 {bookMutation.isPending ? (
                   <Spinner data-icon="inline-start" />
                 ) : null}

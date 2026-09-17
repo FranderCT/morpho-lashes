@@ -1,7 +1,19 @@
 import { prisma } from "@/lib/prisma";
 
 export function listSlots() {
-  return prisma.appointmentSlot.findMany({ orderBy: { startAt: "asc" } });
+  return prisma.appointmentSlot.findMany({
+    orderBy: { startAt: "asc" },
+    include: {
+      service: {
+        select: {
+          idService: true,
+          name: true,
+          priceCents: true,
+          durationMinutes: true,
+        },
+      },
+    },
+  });
 }
 
 export function createSlot(startAt: Date) {
@@ -19,7 +31,9 @@ export async function releaseSlot(idSlot: string) {
     data: {
       status: "AVAILABLE",
       customerName: null,
+      customerEmail: null,
       customerPhone: null,
+      idService: null,
     },
   });
   return result.count > 0;

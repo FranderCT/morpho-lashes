@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { Eye, EyeOff, Lock, Mail } from "lucide-react"
 import { cn } from "cn"
 
 import { Button } from "@/components/ui/button"
@@ -23,6 +24,7 @@ export function LoginForm({
   const [password, setPassword] = useState("")
   const [error, setError] = useState<string | null>(null)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -65,30 +67,51 @@ export function LoginForm({
         <FieldGroup className="gap-6">
           <Field data-invalid={!!error || undefined}>
             <FieldLabel htmlFor="email">Correo</FieldLabel>
-            <Input
-              id="email"
-              type="email"
-              placeholder="tucorreo@ejemplo.com"
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              aria-invalid={!!error || undefined}
-              autoComplete="email"
-              className="h-11"
-              required
-            />
+            <div className="relative">
+              <Mail className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="email"
+                type="email"
+                placeholder="tucorreo@ejemplo.com"
+                value={email}
+                onChange={(event) => setEmail(event.target.value)}
+                aria-invalid={!!error || undefined}
+                autoComplete="email"
+                className="h-11 pl-9"
+                required
+              />
+            </div>
           </Field>
           <Field data-invalid={!!error || undefined}>
             <FieldLabel htmlFor="password">Contraseña</FieldLabel>
-            <Input
-              id="password"
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              aria-invalid={!!error || undefined}
-              autoComplete="current-password"
-              className="h-11"
-              required
-            />
+            <div className="relative">
+              <Lock className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                placeholder="Tu contraseña"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                aria-invalid={!!error || undefined}
+                autoComplete="current-password"
+                className="h-11 pr-9 pl-9"
+                required
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((value) => !value)}
+                className="absolute top-1/2 right-3 -translate-y-1/2 text-muted-foreground transition-colors hover:text-foreground"
+                aria-label={
+                  showPassword ? "Ocultar contraseña" : "Mostrar contraseña"
+                }
+              >
+                {showPassword ? (
+                  <EyeOff className="size-4" />
+                ) : (
+                  <Eye className="size-4" />
+                )}
+              </button>
+            </div>
             {error ? <FieldDescription>{error}</FieldDescription> : null}
           </Field>
           <Field>
