@@ -5,10 +5,6 @@ import { Logo } from "@/components/logo";
 /** Botones de las pantallas de acceso: redondos, 48 px, a lo ancho. */
 export const AUTH_BUTTON_CLASS = "h-12 w-full rounded-full text-[15px]";
 
-/** Campos de acceso: blancos con borde, 48 px, borde café al enfocar (diseño de planillas-cr). */
-export const AUTH_INPUT_CLASS =
-  "h-12 w-full rounded-xl border border-input bg-background px-4 text-[15px] text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary aria-invalid:border-destructive";
-
 /** Marco de las pantallas de acceso: una columna centrada y plana, con el logo arriba. */
 export function AuthShell({
   title,

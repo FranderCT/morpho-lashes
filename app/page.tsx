@@ -4,6 +4,7 @@ import { listActiveServices } from "@/app/api/services/repository";
 import { PRODUCT_NAME } from "@/components/brand-mark";
 import { AboutSection } from "@/components/landing/about-section";
 import { ContactSection } from "@/components/landing/contact-section";
+import { HeroButterflies } from "@/components/landing/hero-butterflies";
 import { ServicesCarousel } from "@/components/landing/services-carousel";
 import { SiteHeader } from "@/components/landing/site-header";
 import { buttonVariants } from "@/components/ui/button-variants";
@@ -35,8 +36,10 @@ export default async function Home() {
     <div id="inicio" className="flex min-h-svh flex-col bg-background">
       <SiteHeader />
 
-      <main className="mx-auto w-full max-w-[84rem] flex-1 px-6 lg:px-12">
-        <section className="flex flex-col items-center py-20 text-center md:py-32">
+      <main className="w-full flex-1">
+        {/* El hero va a todo lo ancho para que las mariposas usen toda la pantalla. */}
+        <section className="relative isolate flex flex-col items-center overflow-hidden px-6 py-20 text-center md:py-32">
+          <HeroButterflies />
           <h1 className="max-w-4xl text-5xl leading-[1.05] font-bold! tracking-tight text-balance sm:text-7xl lg:text-8xl">
             Agenda tu cita de pestañas
           </h1>
@@ -56,13 +59,15 @@ export default async function Home() {
           </div>
         </section>
 
-        <section id="servicios" className="scroll-mt-28 border-t py-16 md:py-24">
-          <ServicesCarousel services={carouselServices} />
-        </section>
+        <div className="mx-auto w-full max-w-[84rem] px-6 lg:px-12">
+          <section id="servicios" className="scroll-mt-28 border-t py-16 md:py-24">
+            <ServicesCarousel services={carouselServices} />
+          </section>
 
-        <AboutSection />
+          <AboutSection />
 
-        <ContactSection />
+          <ContactSection />
+        </div>
       </main>
 
       <footer className="mx-auto w-full max-w-[84rem] px-6 text-sm lg:px-12">

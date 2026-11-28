@@ -28,6 +28,8 @@ const INPUT_CLASS =
 const LABEL_CLASS =
   "pointer-events-none absolute top-0 left-3 -translate-y-1/2 bg-card px-1 text-xs text-muted-foreground transition-all " +
   "peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-base " +
+  // Con autocompletado del navegador la etiqueta también sube, para no tapar el valor.
+  "peer-autofill:top-0 peer-autofill:text-xs " +
   "peer-focus:top-0 peer-focus:text-xs peer-focus:text-foreground peer-aria-invalid:text-foreground";
 
 type BaseProps = {
@@ -85,7 +87,7 @@ export function OutlinedTextField({
           required={required}
           value={format ? format(value) : value}
           onChange={(e) => onChange(parse ? parse(e.target.value) : e.target.value)}
-          aria-invalid={!!error || undefined}
+          aria-invalid={!!error || inputProps["aria-invalid"]}
           className={cn(INPUT_CLASS, start && "pl-9 focus:pl-9 aria-invalid:pl-9")}
         />
         <FloatingLabel htmlFor={id} label={label} required={required} />
@@ -168,7 +170,7 @@ export function OutlinedPasswordField({
           autoComplete={autoComplete}
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          aria-invalid={!!error || undefined}
+          aria-invalid={!!error || props["aria-invalid"]}
           className={cn(INPUT_CLASS, "pr-12 focus:pr-12 aria-invalid:pr-12")}
         />
         <FloatingLabel htmlFor={id} label={label} required={required} />

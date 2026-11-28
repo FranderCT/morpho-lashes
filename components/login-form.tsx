@@ -2,11 +2,10 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { Eye, EyeOff } from "lucide-react"
 
-import { AUTH_BUTTON_CLASS, AUTH_INPUT_CLASS } from "@/components/auth-shell"
+import { AUTH_BUTTON_CLASS } from "@/components/auth-shell"
 import { GoogleSignInButton } from "@/components/google-sign-in-button"
-import { FormAlert } from "@/components/outlined-fields"
+import { FormAlert, OutlinedPasswordField, OutlinedTextField } from "@/components/outlined-fields"
 import { Button } from "@/components/ui/button"
 import { Spinner } from "@/components/ui/spinner"
 import { homePathForRole, type Role } from "@/lib/roles"
@@ -37,7 +36,6 @@ export function LoginForm({ oauthError, returnTo }: LoginFormProps) {
     oauthError ? (oauthErrorMessages[oauthError] ?? oauthErrorMessages.GOOGLE_FAILED) : null
   )
   const [isSubmitting, setIsSubmitting] = useState(false)
-  const [showPassword, setShowPassword] = useState(false)
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -80,48 +78,25 @@ export function LoginForm({ oauthError, returnTo }: LoginFormProps) {
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <label htmlFor="email" className="text-sm font-medium">
-            Correo electrónico
-          </label>
-          <input
-            id="email"
-            type="email"
-            placeholder="tu@correo.com"
-            value={email}
-            onChange={(event) => setEmail(event.target.value)}
-            aria-invalid={!!error || undefined}
-            autoComplete="email"
-            className={AUTH_INPUT_CLASS}
-            required
-          />
-        </div>
-        <div className="flex flex-col gap-2">
-          <label htmlFor="password" className="text-sm font-medium">
-            Contraseña
-          </label>
-          <div className="relative">
-            <input
-              id="password"
-              type={showPassword ? "text" : "password"}
-              placeholder="Tu contraseña"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              aria-invalid={!!error || undefined}
-              autoComplete="current-password"
-              className={`${AUTH_INPUT_CLASS} pr-12`}
-              required
-            />
-            <button
-              type="button"
-              onClick={() => setShowPassword((value) => !value)}
-              className="absolute top-1/2 right-2 flex size-9 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-              aria-label={showPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
-            >
-              {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
-            </button>
-          </div>
-        </div>
+        <OutlinedTextField
+          id="email"
+          label="Correo electrónico"
+          type="email"
+          autoComplete="email"
+          value={email}
+          onChange={setEmail}
+          aria-invalid={!!error || undefined}
+          required
+        />
+        <OutlinedPasswordField
+          id="password"
+          label="Contraseña"
+          autoComplete="current-password"
+          value={password}
+          onChange={setPassword}
+          aria-invalid={!!error || undefined}
+          required
+        />
         <Button type="submit" disabled={isSubmitting} className={`mt-1 ${AUTH_BUTTON_CLASS}`}>
           {isSubmitting ? <Spinner data-icon="inline-start" /> : null}
           {isSubmitting ? "Ingresando…" : "Iniciar sesión"}
