@@ -5,11 +5,14 @@ import { prisma } from "@/lib/prisma";
 const SALT_ROUNDS = 10;
 
 async function main() {
-  const passwordHash = await bcrypt.hash("Frander123", SALT_ROUNDS);
+  // Sin contraseñas en el código: se entra con Google. Para acceso con contraseña en local,
+  // define SEED_ADMIN_PASSWORD antes de sembrar.
+  const seedPassword = process.env.SEED_ADMIN_PASSWORD;
+  const passwordHash = seedPassword ? await bcrypt.hash(seedPassword, SALT_ROUNDS) : null;
 
   const user = await prisma.user.upsert({
     where: { email: "frandercarrillo2@gmail.com" },
-    update: { role: "SUPER_ADMIN" },
+    update: { role: "SUPER_ADMIN", ...(passwordHash ? { passwordHash } : {}) },
     create: {
       username: "franderct",
       email: "frandercarrillo2@gmail.com",
