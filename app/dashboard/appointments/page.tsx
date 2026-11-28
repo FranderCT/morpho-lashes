@@ -1,59 +1,91 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight } from "lucide-react";
-import { PageHeader } from "@/components/page-header";
+import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { ImportScheduleDialog } from "@/components/import-schedule-dialog";
 import { Button } from "@/components/ui/button";
-import { formatWeekRange } from "@/lib/format-date";
-import { cn } from "@/lib/utils";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useIsMobile } from "@/hooks/use-mobile";
+import type { AppointmentDateTimeValue } from "@/lib/appointment-datetime";
 import { getMondayOfWeek } from "@/lib/schedule-week";
-import { AppointmentsAgenda, STATUS_STYLES } from "./appointments-agenda";
+import { cn } from "@/lib/utils";
+import { AppointmentsAgenda } from "./appointments-agenda";
+import {
+  STATUS_LABEL,
+  STATUS_SWATCH,
+  formatPeriodTitle,
+  startOfDay,
+  toDateTimeValue,
+  toDayKey,
+  type CalendarView,
+} from "./calendar-utils";
 import { CreateSlotDialog } from "./create-slot-dialog";
 import { DeleteSlotDialog } from "./delete-slot-dialog";
 import { ReleaseSlotDialog } from "./release-slot-dialog";
-import {
-  addDays,
-  fetchAppointmentSlots,
-  type AppointmentSlot,
-} from "./types";
+import { TimeGrid } from "./time-grid";
+import { addDays, fetchAppointmentSlots, type AppointmentSlot } from "./types";
+import { WeekStrip } from "./week-strip";
+
+const VIEW_OPTIONS: Array<{ value: CalendarView; label: string }> = [
+  { value: "day", label: "Día" },
+  { value: "week", label: "Semana" },
+  { value: "list", label: "Lista" },
+];
+
+function subscribeToClock(onChange: () => void) {
+  const id = window.setInterval(onChange, 30_000);
+  return () => window.clearInterval(id);
+}
+
+/** Minuto actual; `null` en el servidor para no desalinear la hidratación. */
+function useNow(): Date | null {
+  const minute = useSyncExternalStore(
+    subscribeToClock,
+    () => Math.floor(Date.now() / 60_000),
+    () => null,
+  );
+  return minute === null ? null : new Date(minute * 60_000);
+}
 
 export default function AppointmentsPage() {
   const queryClient = useQueryClient();
-  const [weekStart, setWeekStart] = useState(() => getMondayOfWeek(new Date()));
-  const [createOpen, setCreateOpen] = useState(false);
-  const [createKey, setCreateKey] = useState(0);
+  const isMobile = useIsMobile();
+  const now = useNow();
+  const [anchor, setAnchor] = useState(() => startOfDay(new Date()));
+  const [viewChoice, setViewChoice] = useState<CalendarView | null>(null);
+  const view: CalendarView = viewChoice ?? (isMobile ? "day" : "week");
+  const [create, setCreate] = useState<{ open: boolean; key: number; initial: AppointmentDateTimeValue | null }>({
+    open: false,
+    key: 0,
+    initial: null,
+  });
   const [slotToDelete, setSlotToDelete] = useState<AppointmentSlot | null>(null);
-  const [slotToRelease, setSlotToRelease] = useState<AppointmentSlot | null>(
-    null
-  );
-
-  function handleCreateOpenChange(open: boolean) {
-    setCreateOpen(open);
-    if (!open) setCreateKey((current) => current + 1);
-  }
+  const [slotToRelease, setSlotToRelease] = useState<AppointmentSlot | null>(null);
 
   const { data: slots, isLoading } = useQuery({
     queryKey: ["appointment-slots"],
     queryFn: fetchAppointmentSlots,
   });
 
-  const weekEnd = useMemo(() => addDays(weekStart, 7), [weekStart]);
-  const weekSlots = useMemo(
-    () =>
-      (slots ?? []).filter((slot) => {
-        const t = new Date(slot.startAt).getTime();
-        return t >= weekStart.getTime() && t < weekEnd.getTime();
-      }),
-    [slots, weekStart, weekEnd]
-  );
+  const weekStart = useMemo(() => getMondayOfWeek(anchor), [anchor]);
+  const weekDays = useMemo(() => Array.from({ length: 7 }, (_, index) => addDays(weekStart, index)), [weekStart]);
+  const visibleDays = view === "day" ? [anchor] : weekDays;
 
-  const statusCounts = useMemo(() => {
-    const counts = { AVAILABLE: 0, BOOKED: 0, CONFIRMED: 0 };
-    for (const slot of weekSlots) counts[slot.status] += 1;
-    return counts;
-  }, [weekSlots]);
+  const weekSlots = useMemo(() => {
+    const from = weekStart.getTime();
+    const to = addDays(weekStart, 7).getTime();
+    return (slots ?? []).filter((slot) => {
+      const time = new Date(slot.startAt).getTime();
+      return time >= from && time < to;
+    });
+  }, [slots, weekStart]);
+
+  const anchorKey = toDayKey(anchor);
+  const visibleSlots = useMemo(
+    () => (view === "day" ? weekSlots.filter((slot) => toDayKey(new Date(slot.startAt)) === anchorKey) : weekSlots),
+    [view, weekSlots, anchorKey],
+  );
 
   const createMutation = useMutation({
     mutationFn: async (value: Date) => {
@@ -65,8 +97,7 @@ export default function AppointmentsPage() {
       if (!response.ok) throw new Error("No se pudo crear la cita.");
     },
     onSuccess: () => {
-      createMutation.reset();
-      handleCreateOpenChange(false);
+      setCreate((current) => ({ ...current, open: false }));
       void queryClient.invalidateQueries({ queryKey: ["appointment-slots"] });
     },
   });
@@ -113,104 +144,166 @@ export default function AppointmentsPage() {
     },
   });
 
+
+  function openCreate(date?: Date) {
+    createMutation.reset();
+    setCreate((current) => ({ open: true, key: current.key + 1, initial: date ? toDateTimeValue(date) : null }));
+  }
+
+  function handleCreateOpenChange(open: boolean) {
+    if (!open) createMutation.reset();
+    setCreate((current) => ({ ...current, open }));
+  }
+
+  function step(direction: 1 | -1) {
+    setAnchor((current) => addDays(current, direction * (view === "day" ? 1 : 7)));
+  }
+
+  const handleDelete = (slot: AppointmentSlot) => {
+    deleteMutation.reset();
+    setSlotToDelete(slot);
+  };
+  const handleRelease = (slot: AppointmentSlot) => {
+    releaseMutation.reset();
+    setSlotToRelease(slot);
+  };
+  const handleConfirm = (slot: AppointmentSlot) => confirmMutation.mutate(slot.idSlot);
+
   return (
     <div className="flex flex-col gap-4">
-      <PageHeader
-        crumb="Citas"
-        title="Citas"
-        size="md"
-        actions={
-          <>
-            <ImportScheduleDialog />
-            <CreateSlotDialog
-              key={createKey}
-              open={createOpen}
-              onOpenChange={(open) => {
-                if (!open) createMutation.reset();
-                handleCreateOpenChange(open);
-              }}
-              weekStart={weekStart}
-              isPending={createMutation.isPending}
-              error={createMutation.error?.message}
-              onSubmit={(date) => createMutation.mutate(date)}
-            />
-          </>
-        }
-      />
+      <h1 className="sr-only">Citas</h1>
 
-      <div className="mt-2 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-2">
+      {/* Barra estilo Google Calendar */}
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-3 sm:gap-x-3">
+        <Button variant="outline" className="h-10 rounded-full px-5" onClick={() => setAnchor(startOfDay(new Date()))}>
+          Hoy
+        </Button>
+        <div className="flex items-center">
           <Button
-            type="button"
-            variant="outline"
-            className="h-9 rounded-full px-4"
-            onClick={() => setWeekStart(getMondayOfWeek(new Date()))}
+            variant="ghost"
+            size="icon"
+            className="size-10 rounded-full"
+            aria-label={view === "day" ? "Día anterior" : "Semana anterior"}
+            onClick={() => step(-1)}
           >
-            Hoy
+            <ChevronLeft className="size-5" />
           </Button>
-          <div className="flex items-center">
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="rounded-full"
-              aria-label="Semana anterior"
-              onClick={() => setWeekStart((current) => addDays(current, -7))}
-            >
-              <ChevronLeft className="size-5" />
-            </Button>
-            <Button
-              type="button"
-              variant="ghost"
-              size="icon"
-              className="rounded-full"
-              aria-label="Semana siguiente"
-              onClick={() => setWeekStart((current) => addDays(current, 7))}
-            >
-              <ChevronRight className="size-5" />
-            </Button>
-          </div>
-          <span className="text-lg capitalize">{formatWeekRange(weekStart)}</span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-10 rounded-full"
+            aria-label={view === "day" ? "Día siguiente" : "Semana siguiente"}
+            onClick={() => step(1)}
+          >
+            <ChevronRight className="size-5" />
+          </Button>
         </div>
+        <h2 className="order-first basis-full text-[22px] sm:order-none sm:basis-auto">{formatPeriodTitle(visibleDays)}</h2>
 
-        {weekSlots.length > 0 && (
-          <div className="flex flex-wrap items-center gap-2">
-            {(Object.keys(STATUS_STYLES) as Array<keyof typeof STATUS_STYLES>).map((status) => (
-              <span
-                key={status}
-                className="inline-flex h-8 items-center gap-2 rounded-full bg-muted/70 px-3 text-[13px] text-muted-foreground"
-              >
-                <span aria-hidden className={cn("size-2 rounded-full", STATUS_STYLES[status].dot)} />
-                {STATUS_STYLES[status].label}
-                <span className="font-medium text-foreground tabular-nums">{statusCounts[status]}</span>
+        <div className="ml-auto flex items-center gap-2">
+          <Select
+            items={VIEW_OPTIONS}
+            value={view}
+            onValueChange={(value) => value && setViewChoice(value as CalendarView)}
+          >
+            <SelectTrigger
+              aria-label="Vista"
+              className="h-10 gap-2 rounded-full px-4 text-sm font-medium data-[size=default]:h-10"
+            >
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {VIEW_OPTIONS.map((option) => (
+                <SelectItem key={option.value} value={option.value}>
+                  {option.label}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <ImportScheduleDialog />
+          <Button className="hidden h-10 rounded-full px-5 sm:inline-flex" onClick={() => openCreate()}>
+            <Plus className="size-4" />
+            Nuevo horario
+          </Button>
+        </div>
+      </div>
+
+      {view === "list" ? (
+        <div className="overflow-hidden rounded-xl border bg-card">
+          <AppointmentsAgenda
+            weekStart={weekStart}
+            slots={weekSlots}
+            isLoading={isLoading}
+            onDelete={handleDelete}
+            onRelease={handleRelease}
+            onConfirm={handleConfirm}
+          />
+        </div>
+      ) : (
+        <>
+          {view === "day" && (
+            <div className="border-b pb-2">
+              <WeekStrip
+                days={weekDays}
+                slots={weekSlots}
+                selected={anchor}
+                todayKey={now ? toDayKey(now) : null}
+                onSelect={setAnchor}
+              />
+            </div>
+          )}
+          <div className={cn("transition-opacity", isLoading && "pointer-events-none opacity-60")}>
+            <TimeGrid
+              days={visibleDays}
+              slots={visibleSlots}
+              now={now}
+              onCreateAt={openCreate}
+              onSelectDay={(day) => {
+                setAnchor(day);
+                setViewChoice("day");
+              }}
+              onConfirm={handleConfirm}
+              onRelease={handleRelease}
+              onDelete={handleDelete}
+            />
+          </div>
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 pl-12 text-xs text-muted-foreground sm:pl-16">
+            {(["CONFIRMED", "BOOKED", "AVAILABLE"] as const).map((status) => (
+              <span key={status} className="inline-flex items-center gap-2">
+                <span aria-hidden className={cn("size-3 rounded-[3px]", STATUS_SWATCH[status])} />
+                {STATUS_LABEL[status]}
               </span>
             ))}
+            <span className="ml-auto hidden md:inline">Haz clic en un espacio vacío para crear un horario</span>
           </div>
-        )}
-      </div>
-
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <AppointmentsAgenda
-          weekStart={weekStart}
-          slots={weekSlots}
-          isLoading={isLoading}
-          onDelete={(slot) => {
-            deleteMutation.reset();
-            setSlotToDelete(slot);
-          }}
-          onRelease={(slot) => {
-            releaseMutation.reset();
-            setSlotToRelease(slot);
-          }}
-          onConfirm={(slot) => confirmMutation.mutate(slot.idSlot)}
-        />
-      </div>
+        </>
+      )}
 
       {confirmMutation.error && (
         <p role="alert" className="text-sm text-destructive">
           {confirmMutation.error.message}
         </p>
       )}
+
+      {/* Botón flotante en móvil */}
+      <Button
+        aria-label="Nuevo horario"
+        className="fixed right-4 bottom-24 z-40 size-14 rounded-2xl shadow-lg sm:hidden"
+        onClick={() => openCreate()}
+      >
+        <Plus className="size-6" />
+      </Button>
+
+      <CreateSlotDialog
+        key={create.key}
+        open={create.open}
+        onOpenChange={handleCreateOpenChange}
+        weekStart={weekStart}
+        initialValue={create.initial}
+        isPending={createMutation.isPending}
+        error={createMutation.error?.message}
+        onSubmit={(date) => createMutation.mutate(date)}
+      />
 
       <DeleteSlotDialog
         slot={slotToDelete}

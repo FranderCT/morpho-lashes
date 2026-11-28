@@ -44,17 +44,17 @@ function buildWeekAgenda(weekStart: Date, slots: AppointmentSlot[]): DayGroup[] 
 export const STATUS_STYLES = {
   AVAILABLE: {
     card: "border-dashed bg-card",
-    dot: "bg-muted-foreground/50",
+    dot: "bg-muted-foreground/40",
     label: "Libre",
   },
   BOOKED: {
-    card: "border-primary/25 bg-primary/[0.05]",
-    dot: "bg-primary",
-    label: "Reservada",
+    card: "border-primary bg-card",
+    dot: "bg-primary/40",
+    label: "Por confirmar",
   },
   CONFIRMED: {
-    card: "border-emerald-600/25 bg-emerald-50 dark:bg-emerald-500/10",
-    dot: "bg-emerald-600",
+    card: "border-primary/20 bg-primary/[0.06]",
+    dot: "bg-primary",
     label: "Confirmada",
   },
 } as const;

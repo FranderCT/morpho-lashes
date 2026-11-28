@@ -227,9 +227,18 @@ export function ImportScheduleDialog() {
 
   return (
     <Dialog open={state.open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button variant="outline" className="h-10 rounded-full px-5" />}>
+      <DialogTrigger
+        render={
+          <Button
+            variant="outline"
+            size="icon"
+            className="size-10 rounded-full"
+            aria-label="Importar horarios desde una foto"
+            title="Importar desde foto"
+          />
+        }
+      >
         <ImageUp className="size-4" />
-        Importar desde foto
       </DialogTrigger>
       <FormDialogContent
         formId="import-schedule-form"
