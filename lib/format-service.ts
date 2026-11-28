@@ -22,7 +22,12 @@ export function colonesToCents(colones: string): number {
   return value * 100;
 }
 
-/** Reglas de la foto de un servicio. El máximo queda bajo el límite de 4,5 MB por petición de Vercel. */
+export function formatFileSize(bytes: number): string {
+  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+/** Reglas de la foto de un servicio, ya optimizada. El máximo queda bajo el límite de 4,5 MB por petición de Vercel. */
 export const SERVICE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
 export const MAX_SERVICE_IMAGE_BYTES = 4 * 1024 * 1024;
 

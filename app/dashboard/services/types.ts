@@ -27,8 +27,8 @@ export const errorMessages: Record<string, string> = {
   INVALID_INPUT: "Revisa los datos ingresados e inténtalo de nuevo.",
   NOT_FOUND: "El servicio ya no existe o fue eliminado.",
   UNAUTHORIZED: "Tu sesión expiró. Vuelve a iniciar sesión.",
-  INVALID_FILE_TYPE: "La imagen debe ser JPG, PNG o WEBP.",
-  FILE_TOO_LARGE: "La imagen debe pesar menos de 4 MB.",
+  INVALID_FILE_TYPE: "No se pudo leer esa imagen. Prueba con una foto JPG o PNG.",
+  FILE_TOO_LARGE: "La imagen sigue pesando más de 4 MB. Prueba con otra.",
   UPLOAD_FAILED: "No se pudo subir la imagen. Inténtalo de nuevo.",
 };
 

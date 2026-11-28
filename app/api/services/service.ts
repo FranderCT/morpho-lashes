@@ -86,7 +86,8 @@ export async function setServiceImage(idService: string, file: File) {
 
   const { error: uploadError } = await supabase.storage
     .from(SERVICE_IMAGES_BUCKET)
-    .upload(path, buffer, { contentType: file.type, upsert: false });
+    // La ruta es única por subida, así que se puede cachear un año.
+    .upload(path, buffer, { contentType: file.type, cacheControl: "31536000", upsert: false });
 
   if (uploadError) {
     return { error: "UPLOAD_FAILED" as const };

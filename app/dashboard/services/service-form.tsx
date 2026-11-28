@@ -13,7 +13,8 @@ import {
   RadioListField,
 } from "@/components/outlined-fields";
 import { Button } from "@/components/ui/button";
-import { MAX_SERVICE_IMAGE_BYTES, SERVICE_CATEGORIES, SERVICE_IMAGE_TYPES } from "@/lib/format-service";
+import { formatFileSize, MAX_SERVICE_IMAGE_BYTES, SERVICE_CATEGORIES } from "@/lib/format-service";
+import { optimizeImage } from "@/lib/optimize-image";
 import { cn } from "@/lib/utils";
 import { saveService } from "./save-service";
 import { errorMessages, fetchServices, type Service, type ServiceFormValues } from "./types";
@@ -47,7 +48,6 @@ export function ServiceForm({ service }: { service: Service | null }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState(() => initialValues(service));
   const [errors, setErrors] = useState<Errors>({});
-  const [imageError, setImageError] = useState<string | null>(null);
   const set = <K extends keyof ServiceFormValues>(key: K, value: ServiceFormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
 
@@ -77,17 +77,18 @@ export function ServiceForm({ service }: { service: Service | null }) {
     },
   });
 
-  // Se valida al elegir: si fallara al guardar, el servicio ya estaría creado sin foto.
-  function selectImage(file: File | null) {
-    if (!file) return;
-    const code = !SERVICE_IMAGE_TYPES.includes(file.type)
-      ? "INVALID_FILE_TYPE"
-      : file.size > MAX_SERVICE_IMAGE_BYTES
-        ? "FILE_TOO_LARGE"
-        : null;
-    setImageError(code && errorMessages[code]);
-    if (!code) set("imageFile", file);
-  }
+  // Se optimiza al elegir: si la foto no sirve, se avisa antes de guardar.
+  const optimize = useMutation({
+    mutationFn: async (file: File) => {
+      const optimized = await optimizeImage(file).catch(() => {
+        throw new Error(errorMessages.INVALID_FILE_TYPE);
+      });
+      if (optimized.size > MAX_SERVICE_IMAGE_BYTES) throw new Error(errorMessages.FILE_TOO_LARGE);
+      return optimized;
+    },
+    onSuccess: (file) => set("imageFile", file),
+  });
+  const isBusy = save.isPending || optimize.isPending;
 
   function handleSubmit() {
     const next: Errors = {};
@@ -98,7 +99,7 @@ export function ServiceForm({ service }: { service: Service | null }) {
     const minutes = Number.parseInt(values.durationMinutes, 10);
     if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) next.durationMinutes = "Entre 1 y 1440 minutos";
     setErrors(next);
-    if (Object.keys(next).length === 0) save.mutate();
+    if (Object.keys(next).length === 0 && !optimize.isPending) save.mutate();
   }
 
   return (
@@ -187,7 +188,7 @@ export function ServiceForm({ service }: { service: Service | null }) {
         </div>
       </FormSection>
 
-      <FormSection id="service-image" title="Imagen" note="JPG, PNG o WEBP, máximo 4 MB.">
+      <FormSection id="service-image" title="Imagen" note="Del peso que sea: se optimiza sola antes de subir.">
         <div className="flex items-center gap-4 md:pt-2">
           {previewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -202,27 +203,30 @@ export function ServiceForm({ service }: { service: Service | null }) {
               type="button"
               variant="outline"
               className="h-10 rounded-full px-5"
-              disabled={save.isPending}
+              disabled={isBusy}
               onClick={() => fileRef.current?.click()}
             >
-              {previewUrl ? "Cambiar imagen" : "Subir imagen"}
+              {optimize.isPending ? "Optimizando…" : previewUrl ? "Cambiar imagen" : "Subir imagen"}
             </Button>
             {values.imageFile && (
-              <span className="max-w-56 truncate text-xs text-muted-foreground">{values.imageFile.name}</span>
+              <span className="max-w-56 truncate text-xs text-muted-foreground">
+                {values.imageFile.name} · {formatFileSize(values.imageFile.size)}
+              </span>
             )}
-            {imageError && (
+            {optimize.error && (
               <span role="alert" className="text-xs text-destructive">
-                {imageError}
+                {optimize.error.message}
               </span>
             )}
           </div>
           <input
             ref={fileRef}
             type="file"
-            accept={SERVICE_IMAGE_TYPES.join(",")}
+            accept="image/*"
             className="hidden"
             onChange={(e) => {
-              selectImage(e.target.files?.[0] ?? null);
+              const file = e.target.files?.[0];
+              if (file) optimize.mutate(file);
               e.target.value = ""; // permite volver a elegir el mismo archivo
             }}
           />
@@ -241,9 +245,9 @@ export function ServiceForm({ service }: { service: Service | null }) {
       </FormSection>
 
       <FormCardActions
-        isSubmitting={save.isPending}
+        isSubmitting={isBusy}
         label={service ? "Guardar cambios" : "Crear servicio"}
-        pendingLabel={service ? "Guardando…" : "Creando…"}
+        pendingLabel={optimize.isPending ? "Optimizando foto…" : service ? "Guardando…" : "Creando…"}
         onCancel={() => router.push("/dashboard/services")}
         error={save.error?.message}
       />
