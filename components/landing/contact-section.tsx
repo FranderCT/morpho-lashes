@@ -18,7 +18,7 @@ export function ContactSection() {
   ];
 
   return (
-    <section id="contacto" className="scroll-mt-32 border-t py-16 md:scroll-mt-24 md:py-24">
+    <section id="contacto" className="scroll-mt-24 border-t py-16 md:py-24">
       <h2 className="text-4xl tracking-tight sm:text-5xl">Contacto</h2>
       <dl className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
         {items.map((item) => (
