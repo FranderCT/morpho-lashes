@@ -84,8 +84,7 @@ export default function ReservarPage() {
         <h1 className="mt-5 text-2xl font-normal tracking-tight">¡Listo, ya tienes tu cita!</h1>
         <p className="mt-2 max-w-sm text-sm text-muted-foreground">
           Reservaste tu cita para el{" "}
-          <span className="font-medium text-foreground">{formatSlot(booked.startAt)}</span>. Te escribimos por
-          WhatsApp para confirmarla.
+          <span className="font-medium text-foreground">{formatSlot(booked.startAt)}</span>.
         </p>
         <Link href="/agendar" className={cn(buttonVariants(), "mt-8 h-10 rounded-full px-6")}>
           Ver más horarios

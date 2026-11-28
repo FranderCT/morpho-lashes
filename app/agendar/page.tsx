@@ -57,7 +57,7 @@ export default function AgendarPage() {
           <div>
             <h1 className="text-2xl font-normal tracking-tight">Agenda tu cita</h1>
             <p className="text-sm text-muted-foreground">
-              Elige un horario disponible. Te confirmamos por WhatsApp.
+              Elige un horario disponible.
             </p>
           </div>
 
