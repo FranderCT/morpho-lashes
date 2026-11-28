@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Mail, Phone, RotateCcw, Sparkles, Trash2, X } from "lucide-react";
+import { Check, Mail, Phone, RotateCcw, Trash2, X } from "lucide-react";
+import { LashIcon } from "@/components/icons/lash-icon";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
 import { longDateFormatter } from "@/lib/format-date";
@@ -138,7 +139,7 @@ export function SlotEvent({ item, wide, past, onConfirm, onRelease, onDelete }: 
           </p>
           {slot.service && (
             <p className="flex items-center gap-3">
-              <Sparkles className="size-3.5 shrink-0 text-muted-foreground" />
+              <LashIcon className="size-3.5 shrink-0 text-muted-foreground" />
               <span className="truncate">
                 {slot.service.name} · {formatDuration(slotDurationMinutes(slot))}
               </span>

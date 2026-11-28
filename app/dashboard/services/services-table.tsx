@@ -1,6 +1,7 @@
 "use client";
 
-import { Pencil, Sparkles, Trash2 } from "lucide-react";
+import { Pencil, Trash2 } from "lucide-react";
+import { LashIcon } from "@/components/icons/lash-icon";
 import { RowActions } from "@/components/row-actions";
 import { StatusDot } from "@/components/status-dot";
 import { gtCell, gtHead, gtHeadRow, gtHeader, gtRow } from "@/components/google-table";
@@ -55,7 +56,7 @@ export function ServicesTable({ services, onEdit, onDelete }: ServicesTableProps
                           AVATAR_TONE,
                         )}
                       >
-                        <Sparkles className="size-4" />
+                        <LashIcon className="size-5" />
                       </span>
                     )}
                     <div className="min-w-0">

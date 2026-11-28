@@ -1,4 +1,5 @@
-import { CalendarDays, Home, Sparkles, Users, type LucideIcon } from "lucide-react";
+import { CalendarDays, Home, Users, type LucideIcon } from "lucide-react";
+import { LashIcon } from "@/components/icons/lash-icon";
 import type { Role } from "@/lib/roles";
 
 export type NavItem = {
@@ -20,7 +21,7 @@ export const navGroups: NavGroup[] = [
     label: "Estudio",
     items: [
       { href: "/dashboard/appointments", label: "Citas", icon: CalendarDays },
-      { href: "/dashboard/services", label: "Servicios", icon: Sparkles },
+      { href: "/dashboard/services", label: "Servicios", icon: LashIcon },
     ],
   },
   {
