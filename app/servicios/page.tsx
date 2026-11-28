@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { listActiveServices } from "@/app/api/services/repository";
+import { GooglePrompt } from "@/components/landing/google-prompt";
 import { ServiceCard, toServiceCards } from "@/components/landing/service-card";
 import { SiteFooter } from "@/components/landing/site-footer";
 import { SiteHeader } from "@/components/landing/site-header";
@@ -45,6 +46,7 @@ export default async function ServiciosPage() {
       </main>
 
       <SiteFooter />
+      <GooglePrompt />
     </div>
   );
 }

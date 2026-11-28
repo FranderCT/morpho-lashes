@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { listActiveServices } from "@/app/api/services/repository";
 import { AboutSection } from "@/components/landing/about-section";
 import { ContactSection } from "@/components/landing/contact-section";
+import { GooglePrompt } from "@/components/landing/google-prompt";
 import { HeroButterflies } from "@/components/landing/hero-butterflies";
 import { toServiceCards } from "@/components/landing/service-card";
 import { ServicesCarousel } from "@/components/landing/services-carousel";
@@ -56,6 +57,7 @@ export default async function Home() {
       </main>
 
       <SiteFooter />
+      <GooglePrompt />
     </div>
   );
 }
