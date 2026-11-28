@@ -24,7 +24,7 @@ export default async function Home() {
 
       <main className="w-full flex-1">
         {/* El hero va a todo lo ancho para que las mariposas usen toda la pantalla. */}
-        <section className="relative isolate flex flex-col items-center overflow-hidden px-6 py-20 text-center md:py-32">
+        <section className="relative isolate flex min-h-[calc(100svh-6rem)] flex-col items-center justify-center overflow-hidden px-6 py-20 text-center">
           <HeroButterflies />
           <h1 className="max-w-4xl text-5xl leading-[1.05] font-bold! tracking-tight text-balance sm:text-7xl lg:text-8xl">
             Agenda tu cita de pestañas

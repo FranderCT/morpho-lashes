@@ -72,7 +72,7 @@ export function HeroButterflies() {
 
     /** Distancia a la elipse del texto: < 1 es encima del título y los botones. */
     const textDistance = (b: Butterfly) =>
-      Math.hypot((b.x - width / 2) / Math.min(width * 0.42, 500), (b.y - height / 2) / (height * 0.42));
+      Math.hypot((b.x - width / 2) / Math.min(width * 0.42, 500), (b.y - height / 2) / Math.min(height * 0.42, 280));
 
     function update(b: Butterfly, dt: number) {
       // Deambular: suma de dos ondas lentas, distinta para cada mariposa.
