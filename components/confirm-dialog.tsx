@@ -47,7 +47,7 @@ export function ConfirmDialog({
         <div
           className={cn(
             "flex size-10 items-center justify-center rounded-xl",
-            destructive ? "bg-destructive/10 text-destructive" : "bg-primary/10 text-primary",
+            destructive ? "border text-destructive" : "border text-foreground",
           )}
         >
           <Icon className="size-5" />

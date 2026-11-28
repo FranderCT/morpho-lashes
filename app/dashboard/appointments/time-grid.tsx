@@ -79,7 +79,7 @@ export function TimeGrid({ days, slots, now, onCreateAt, onSelectDay, onConfirm,
                 <span
                   className={cn(
                     "text-[11px] font-medium tracking-wide uppercase",
-                    isToday ? "text-primary" : "text-muted-foreground",
+                    isToday ? "font-bold text-foreground" : "text-muted-foreground",
                   )}
                 >
                   {WEEKDAY.format(day).replace(".", "")}

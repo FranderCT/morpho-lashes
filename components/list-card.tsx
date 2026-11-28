@@ -44,10 +44,10 @@ export function ListCard({
           ))}
         </div>
       ) : error ? (
-        <p className="py-12 text-center text-sm text-destructive">{error.message}</p>
+        <p className="py-12 text-center text-sm text-foreground">{error.message}</p>
       ) : isEmpty ? (
         <div className="flex flex-col items-center gap-3 py-16">
-          <div className="flex size-14 items-center justify-center rounded-full bg-muted">
+          <div className="flex size-14 items-center justify-center rounded-full border">
             <EmptyIcon className="size-7 text-muted-foreground/40" />
           </div>
           <p className="text-sm font-medium">{emptyTitle}</p>

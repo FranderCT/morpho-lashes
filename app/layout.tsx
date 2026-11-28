@@ -1,15 +1,14 @@
-import type { Metadata } from "next";
-import { Geist_Mono, Google_Sans } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Fredoka, Geist_Mono } from "next/font/google";
 import { Providers } from "@/components/providers";
 import "./globals.css";
 
-const googleSans = Google_Sans({
+// Tipografía del logo.
+const fredoka = Fredoka({
   subsets: ["latin", "latin-ext"],
-  variable: "--font-google-sans",
+  variable: "--font-fredoka",
   display: "swap",
-  axes: ["opsz"],
-  adjustFontFallback: false,
-  fallback: ["ui-sans-serif", "system-ui", "Segoe UI", "Arial", "sans-serif"],
+  fallback: ["ui-rounded", "system-ui", "Segoe UI", "Arial", "sans-serif"],
 });
 
 const geistMono = Geist_Mono({
@@ -18,11 +17,17 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.APP_URL ?? "http://localhost:3000"),
+  applicationName: "Morpho Lash",
   title: {
-    default: "Morpho Lashes",
-    template: "%s · Morpho Lashes",
+    default: "Morpho Lash",
+    template: "%s · Morpho Lash",
   },
-  description: "Agenda tu cita de pestañas en Morpho Lashes.",
+  description: "Agenda tu cita de pestañas en Morpho Lash.",
+};
+
+export const viewport: Viewport = {
+  themeColor: "#ffffff",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -30,7 +35,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html
       lang="es"
       data-scroll-behavior="smooth"
-      className={`${googleSans.variable} ${geistMono.variable} h-full antialiased`}
+      className={`${fredoka.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col">
         <Providers>{children}</Providers>

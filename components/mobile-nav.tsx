@@ -42,7 +42,7 @@ function MobileNavView({ pathname }: { pathname: string }) {
         typing && "translate-y-6 opacity-0",
       )}
     >
-      <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full min-[400px]:gap-1.5 bg-white/65 p-2 ring-1 ring-black/10 backdrop-blur-2xl backdrop-saturate-200 [box-shadow:0_10px_30px_-6px_rgb(0_0_0/0.25),inset_0_1px_0_rgb(255_255_255/0.8)] dark:bg-zinc-900/65 dark:ring-white/15 dark:[box-shadow:0_10px_30px_-6px_rgb(0_0_0/0.6),inset_0_1px_0_rgb(255_255_255/0.15)]">
+      <div className="pointer-events-auto flex max-w-full items-center gap-1 overflow-x-auto rounded-full min-[400px]:gap-1.5 bg-white p-2 ring-1 ring-black/10 backdrop-blur-2xl backdrop-saturate-200 [box-shadow:0_10px_30px_-6px_rgb(0_0_0/0.25),inset_0_1px_0_rgb(255_255_255/0.8)] dark:bg-zinc-900/65 dark:ring-white/15 dark:[box-shadow:0_10px_30px_-6px_rgb(0_0_0/0.6),inset_0_1px_0_rgb(255_255_255/0.15)]">
         {mobileNavItems.map((item) => {
           const active = isActive(pathname, item);
           return (
@@ -53,7 +53,7 @@ function MobileNavView({ pathname }: { pathname: string }) {
               aria-current={active ? "page" : undefined}
               className={cn(
                 BUTTON,
-                active ? "bg-primary text-primary-foreground" : "text-foreground/80 hover:bg-foreground/5",
+                active ? "bg-primary text-primary-foreground" : "text-foreground hover:bg-foreground/5",
               )}
             >
               <item.icon className="size-5" />
@@ -74,7 +74,7 @@ function MobileNavView({ pathname }: { pathname: string }) {
               ? "bg-primary text-primary-foreground"
               : !inBar
                 ? "bg-foreground/10 text-foreground"
-                : "text-foreground/80 hover:bg-foreground/5",
+                : "text-foreground hover:bg-foreground/5",
           )}
         >
           <Menu className="size-5" />

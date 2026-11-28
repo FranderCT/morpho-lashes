@@ -7,7 +7,7 @@ import { gtCell, gtHead, gtHeadRow, gtHeader, gtRow } from "@/components/google-
 import { Fragment } from "react";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { groupServicesByCategory } from "@/lib/format-service";
-import { avatarTone } from "@/components/user-avatar";
+import { AVATAR_TONE } from "@/components/user-avatar";
 import { cn } from "@/lib/utils";
 import { formatDuration, formatPriceCents, type Service } from "./types";
 
@@ -37,7 +37,7 @@ export function ServicesTable({ services, onEdit, onDelete }: ServicesTableProps
           <Fragment key={group.category}>
             <TableRow className="hover:bg-transparent">
               <TableCell colSpan={5} className="px-4 pt-5 pb-2 sm:px-6">
-                <span className="text-[13px] font-medium text-primary">{group.category}</span>
+                <span className="text-[13px] font-medium text-foreground">{group.category}</span>
                 <span className="ml-2 text-xs text-muted-foreground">{group.services.length}</span>
               </TableCell>
             </TableRow>
@@ -52,7 +52,7 @@ export function ServicesTable({ services, onEdit, onDelete }: ServicesTableProps
                       <span
                         className={cn(
                           "flex size-9 shrink-0 items-center justify-center rounded-full",
-                          avatarTone(service.idService),
+                          AVATAR_TONE,
                         )}
                       >
                         <Sparkles className="size-4" />

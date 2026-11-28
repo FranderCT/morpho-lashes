@@ -53,7 +53,7 @@ export const STATUS_STYLES = {
     label: "Por confirmar",
   },
   CONFIRMED: {
-    card: "border-primary/20 bg-primary/[0.06]",
+    card: "border-primary bg-background",
     dot: "bg-primary",
     label: "Confirmada",
   },
@@ -105,7 +105,7 @@ function AgendaSlotCard({
               href={`https://wa.me/${slot.customerPhone.replace(/\D/g, "")}`}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex min-w-0 items-center gap-1.5 text-xs text-primary hover:underline"
+              className="inline-flex min-w-0 items-center gap-1.5 text-xs text-foreground hover:underline"
             >
               <Phone className="size-3 shrink-0" />
               <span className="truncate">{slot.customerPhone}</span>
@@ -114,7 +114,7 @@ function AgendaSlotCard({
           {slot.customerEmail && (
             <a
               href={`mailto:${slot.customerEmail}`}
-              className="inline-flex min-w-0 items-center gap-1.5 text-xs text-primary hover:underline"
+              className="inline-flex min-w-0 items-center gap-1.5 text-xs text-foreground hover:underline"
             >
               <Mail className="size-3 shrink-0" />
               <span className="truncate">{slot.customerEmail}</span>
@@ -159,7 +159,7 @@ export function AppointmentsAgenda({
   if (slots.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 py-16">
-        <div className="flex size-14 items-center justify-center rounded-full bg-muted">
+        <div className="flex size-14 items-center justify-center rounded-full border">
           <CalendarDays className="size-7 text-muted-foreground/40" />
         </div>
         <p className="text-sm font-medium">No hay horarios en esta semana</p>
@@ -179,13 +179,13 @@ export function AppointmentsAgenda({
           <section
             key={day.key}
             aria-label={shortDateFormatter.format(day.date)}
-            className={cn("flex items-start gap-4 px-4 py-4 sm:gap-6 sm:px-6", isPast && "bg-muted/30")}
+            className={cn("flex items-start gap-4 px-4 py-4 sm:gap-6 sm:px-6")}
           >
             <header className="flex w-12 shrink-0 flex-col items-center gap-1 sm:w-14">
               <span
                 className={cn(
                   "text-[11px] font-medium tracking-wide uppercase",
-                  isToday ? "text-primary" : "text-muted-foreground",
+                  isToday ? "font-bold text-foreground" : "text-muted-foreground",
                 )}
               >
                 {WEEKDAY_SHORT[index]}
@@ -201,7 +201,7 @@ export function AppointmentsAgenda({
             </header>
 
             {day.slots.length === 0 ? (
-              <p className="pt-6 text-sm text-muted-foreground/70">Sin horarios</p>
+              <p className="pt-6 text-sm text-foreground">Sin horarios</p>
             ) : (
               <div className="flex flex-1 flex-wrap items-start gap-2 pt-1">
                 {day.slots.map((slot) => (

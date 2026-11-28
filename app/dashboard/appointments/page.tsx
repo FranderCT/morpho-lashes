@@ -239,14 +239,14 @@ export default function AppointmentsPage() {
       {importNotice && (
         <div
           role="status"
-          className="flex items-center gap-3 rounded-xl bg-emerald-50 py-2 pr-2 pl-4 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300"
+          className="flex items-center gap-3 rounded-xl border border-emerald-600 py-2 pr-2 pl-4 text-sm text-foreground"
         >
           <CheckCircle2 className="size-4 shrink-0" />
           <span className="flex-1">{importNotice}</span>
           <Button
             variant="ghost"
             size="icon"
-            className="rounded-full text-current hover:bg-emerald-100 dark:hover:bg-emerald-500/20"
+            className="rounded-full text-current hover:bg-muted"
             aria-label="Cerrar aviso"
             onClick={() => setImportNotice(null)}
           >
@@ -307,7 +307,7 @@ export default function AppointmentsPage() {
       )}
 
       {confirmMutation.error && (
-        <p role="alert" className="text-sm text-destructive">
+        <p role="alert" className="text-sm text-foreground">
           {confirmMutation.error.message}
         </p>
       )}

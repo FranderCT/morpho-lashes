@@ -48,7 +48,7 @@ export function GoogleSignInButton({
       href={href}
       className={cn(
         buttonVariants({ variant: "secondary" }),
-        "h-12 w-full gap-2.5 rounded-full bg-muted/70 text-[15px] hover:bg-muted",
+        "h-12 w-full gap-2.5 rounded-full border-input bg-background text-[15px] hover:bg-muted",
         className
       )}
     >

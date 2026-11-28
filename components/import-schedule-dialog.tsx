@@ -262,8 +262,8 @@ export function ImportScheduleDialog({ onImported }: { onImported?: (firstDate: 
                 pickFile(event.dataTransfer.files[0]);
               }}
               className={cn(
-                "flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors hover:border-primary hover:bg-primary/[0.04]",
-                dragging && "border-primary bg-primary/[0.06]",
+                "flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors hover:border-primary hover:bg-muted",
+                dragging && "border-primary bg-muted",
                 phase === "analyzing" && "pointer-events-none",
               )}
             >
@@ -271,7 +271,7 @@ export function ImportScheduleDialog({ onImported }: { onImported?: (firstDate: 
                 // eslint-disable-next-line @next/next/no-img-element
                 <img src={preview} alt="" className="max-h-40 rounded-lg object-contain opacity-60" />
               ) : (
-                <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <span className="flex size-12 items-center justify-center rounded-full border text-foreground">
                   <ImageUp className="size-5" />
                 </span>
               )}
@@ -312,7 +312,7 @@ export function ImportScheduleDialog({ onImported }: { onImported?: (firstDate: 
                   <p className="text-sm font-medium">Semana</p>
                   <button
                     type="button"
-                    className="text-[13px] font-medium text-primary hover:underline"
+                    className="text-[13px] font-medium text-foreground hover:underline"
                     onClick={reset}
                   >
                     Usar otra imagen
@@ -350,7 +350,7 @@ export function ImportScheduleDialog({ onImported }: { onImported?: (firstDate: 
                         key={day.toISOString()}
                         className={cn(
                           "flex flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px]",
-                          hasItems ? "bg-primary/10 text-primary" : "bg-muted/70 text-muted-foreground",
+                          hasItems ? "bg-primary text-primary-foreground" : "border text-foreground",
                         )}
                       >
                         <span className="font-medium">{WEEKDAY_SHORT[index]}</span>
@@ -365,7 +365,7 @@ export function ImportScheduleDialog({ onImported }: { onImported?: (firstDate: 
             </div>
 
             {rows.length === 0 ? (
-              <p className="rounded-xl bg-muted/50 px-4 py-6 text-center text-sm text-muted-foreground">
+              <p className="rounded-xl border px-4 py-6 text-center text-sm text-muted-foreground">
                 No queda ningún horario para importar.
               </p>
             ) : (

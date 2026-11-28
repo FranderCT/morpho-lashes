@@ -65,7 +65,7 @@ export function FormDialogContent({
         <Button
           type="button"
           variant="ghost"
-          className="h-10 rounded-full px-4 text-sm text-primary hover:bg-primary/10 hover:text-primary"
+          className="h-10 rounded-full px-4 text-sm text-foreground hover:bg-muted hover:text-foreground"
           onClick={onCancel}
         >
           Cancelar

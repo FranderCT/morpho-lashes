@@ -41,7 +41,7 @@ export function WeekStrip({
             onClick={() => onSelect(day)}
             className="flex flex-col items-center gap-1 rounded-xl py-1.5 transition-colors hover:bg-muted/70"
           >
-            <span className={cn("text-[11px] font-medium capitalize", isToday ? "text-primary" : "text-muted-foreground")}>
+            <span className={cn("text-[11px] font-medium capitalize", isToday ? "font-bold text-foreground" : "text-muted-foreground")}>
               {WEEKDAY.format(day).replace(".", "")}
             </span>
             <span
@@ -50,7 +50,7 @@ export function WeekStrip({
                 isSelected
                   ? "bg-primary font-medium text-primary-foreground"
                   : isToday
-                    ? "text-primary"
+                    ? "font-bold text-foreground"
                     : isPast
                       ? "text-muted-foreground"
                       : "text-foreground",

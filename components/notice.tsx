@@ -14,7 +14,7 @@ export function Notice({
   action?: ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 rounded-xl bg-muted/50 px-6 py-12 text-center">
+    <div className="flex flex-col items-center gap-2 rounded-xl border px-6 py-12 text-center">
       <Icon className="size-8 text-muted-foreground" aria-hidden />
       <p className="font-medium">{title}</p>
       <p className="max-w-sm text-sm text-muted-foreground">{text}</p>

@@ -6,7 +6,7 @@ const DEFAULT_BASE_URL = "https://api.deepseek.com";
 const DEFAULT_MODEL = "deepseek-flash";
 const DEFAULT_VISION_MODEL = "deepseek-flash";
 
-const SYSTEM_PROMPT = `Eres el asistente interno de Morpho Lashes.
+const SYSTEM_PROMPT = `Eres el asistente interno de Morpho Lash.
 Ayuda al equipo a redactar respuestas, organizar información y resolver dudas relacionadas con el negocio.
 Responde en el idioma del usuario de forma clara y concisa.
 No inventes precios, disponibilidad, citas, políticas ni datos del negocio. Si falta información, indícalo y recomienda verificarla.

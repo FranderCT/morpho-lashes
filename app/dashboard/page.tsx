@@ -4,7 +4,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { navGroupsForRole } from "@/components/app-sidebar/navigation";
 import { PageHeader } from "@/components/page-header";
-import { avatarTone } from "@/components/user-avatar";
+import { AVATAR_TONE } from "@/components/user-avatar";
 import { useSession } from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
 
@@ -26,7 +26,7 @@ export default function DashboardPage() {
       <PageHeader
         crumb={[]}
         title={firstName ? `Hola, ${firstName}` : "Inicio"}
-        description="Bienvenida al panel de Morpho Lashes."
+        description="Bienvenida al panel de Morpho Lash."
         size="md"
       />
 
@@ -35,10 +35,10 @@ export default function DashboardPage() {
           <Link
             key={item.href}
             href={item.href}
-            className="flex items-center gap-4 border-b px-6 py-4 transition-colors last:border-0 hover:bg-primary/[0.04]"
+            className="flex items-center gap-4 border-b px-6 py-4 transition-colors last:border-0 hover:bg-muted"
           >
             <span
-              className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", avatarTone(item.href))}
+              className={cn("flex size-10 shrink-0 items-center justify-center rounded-full", AVATAR_TONE)}
             >
               <item.icon className="size-5" />
             </span>

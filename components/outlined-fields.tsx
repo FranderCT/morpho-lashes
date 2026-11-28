@@ -28,7 +28,7 @@ const INPUT_CLASS =
 const LABEL_CLASS =
   "pointer-events-none absolute top-0 left-3 -translate-y-1/2 bg-card px-1 text-xs text-muted-foreground transition-all " +
   "peer-placeholder-shown:top-1/2 peer-placeholder-shown:text-base " +
-  "peer-focus:top-0 peer-focus:text-xs peer-focus:text-primary peer-aria-invalid:text-destructive";
+  "peer-focus:top-0 peer-focus:text-xs peer-focus:text-foreground peer-aria-invalid:text-foreground";
 
 type BaseProps = {
   label: string;
@@ -48,7 +48,7 @@ function FloatingLabel({ htmlFor, label, required }: { htmlFor: string; label: s
 }
 
 function Help({ description, error }: { description?: string; error?: string | null }) {
-  if (error) return <p className="px-4 text-xs text-destructive">{error}</p>;
+  if (error) return <p className="px-4 text-xs text-foreground">{error}</p>;
   if (description) return <p className="px-4 text-xs text-muted-foreground">{description}</p>;
   return null;
 }
@@ -296,7 +296,7 @@ export function FormAlert({ message }: { message: string }) {
   return (
     <div
       role="alert"
-      className="flex items-start gap-2.5 rounded-xl bg-destructive/10 px-4 py-3 text-sm font-medium text-destructive"
+      className="flex items-start gap-2.5 rounded-xl border border-destructive px-4 py-3 text-sm font-medium text-foreground"
     >
       <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden />
       <p>{message}</p>
@@ -325,7 +325,7 @@ export function FormCardActions({
         <Button
           type="button"
           variant="ghost"
-          className="h-10 rounded-full px-4 text-sm text-primary hover:bg-primary/10 hover:text-primary"
+          className="h-10 rounded-full px-4 text-sm text-foreground hover:bg-muted hover:text-foreground"
           onClick={onCancel}
         >
           Cancelar
@@ -385,7 +385,7 @@ export function OutlinedPhoneField({
         />
         <label
           htmlFor={id}
-          className="pointer-events-none absolute top-0 left-3 z-10 -translate-y-1/2 bg-card px-1 text-xs text-muted-foreground transition-all group-focus-within:text-primary group-data-invalid:text-destructive"
+          className="pointer-events-none absolute top-0 left-3 z-10 -translate-y-1/2 bg-card px-1 text-xs text-muted-foreground transition-all group-focus-within:text-foreground group-data-invalid:text-foreground"
         >
           {label}
           {required && <span aria-hidden> *</span>}
@@ -443,7 +443,7 @@ export function OutlinedSelectField({
           className={cn(
             "pointer-events-none absolute top-0 left-3 z-10 -translate-y-1/2 bg-popover px-1 text-xs text-muted-foreground transition-all",
             !value && "top-1/2 text-base peer-data-popup-open:top-0 peer-data-popup-open:text-xs",
-            "peer-data-popup-open:text-primary peer-focus-visible:text-primary peer-aria-invalid:text-destructive",
+            "peer-data-popup-open:text-foreground peer-focus-visible:text-foreground peer-aria-invalid:text-foreground",
           )}
         >
           {label}

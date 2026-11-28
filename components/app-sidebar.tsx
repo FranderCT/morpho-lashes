@@ -25,7 +25,8 @@ import {
   SidebarRail,
   useSidebar,
 } from "@/components/ui/sidebar";
-import { Brand, APP_NAME } from "@/components/brand-mark";
+import { PRODUCT_NAME } from "@/components/brand-mark";
+import { Logo } from "@/components/logo";
 import { UserAvatar, getInitials } from "@/components/user-avatar";
 import { roleLabels } from "@/lib/roles";
 import type { SessionUser } from "@/modules/auth/services/auth-service";
@@ -43,8 +44,13 @@ export function AppSidebar({ user }: { user: SessionUser }) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" tooltip={APP_NAME} render={<Link href="/dashboard" />}>
-              <Brand className="w-full" />
+            <SidebarMenuButton
+              size="lg"
+              tooltip={PRODUCT_NAME}
+              className="h-auto justify-center py-3"
+              render={<Link href="/dashboard" />}
+            >
+              <Logo className="w-36! h-auto!" />
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>

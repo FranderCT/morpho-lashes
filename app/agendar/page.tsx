@@ -62,7 +62,7 @@ export default function AgendarPage() {
           </div>
 
           {!sessionLoading && !sessionUser && (
-            <div className="flex flex-col items-center gap-3 rounded-xl bg-muted/50 px-6 py-6 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-xl border px-6 py-6 text-center">
               <p className="text-sm text-muted-foreground">Inicia sesión con tu cuenta de Google para reservar.</p>
               <GoogleSignInButton returnTo="/agendar" className="max-w-xs" />
             </div>
@@ -117,7 +117,7 @@ export default function AgendarPage() {
               </div>
             ) : grouped.length === 0 ? (
               <div className="flex flex-col items-center gap-3 py-16">
-                <div className="flex size-14 items-center justify-center rounded-full bg-muted">
+                <div className="flex size-14 items-center justify-center rounded-full border">
                   <CalendarX className="size-7 text-muted-foreground/40" />
                 </div>
                 <p className="text-sm font-medium">No hay horarios esta semana</p>
@@ -140,7 +140,7 @@ export default function AgendarPage() {
                         <Link
                           key={slot.idSlot}
                           href={`/agendar/${slot.idSlot}`}
-                          className="flex h-9 items-center rounded-full border px-4 text-sm font-medium tabular-nums transition-colors hover:border-primary hover:bg-primary/10 hover:text-primary"
+                          className="flex h-9 items-center rounded-full border px-4 text-sm font-medium tabular-nums transition-colors hover:border-primary hover:bg-muted hover:text-foreground"
                         >
                           {timeFormatter.format(new Date(slot.startAt))}
                         </Link>

@@ -3,7 +3,7 @@
 import { Pencil, Trash2 } from "lucide-react";
 import { RowActions, type RowAction } from "@/components/row-actions";
 import { gtCell, gtHead, gtHeadRow, gtHeader, gtRow } from "@/components/google-table";
-import { UserAvatar, avatarTone, getInitials } from "@/components/user-avatar";
+import { UserAvatar, AVATAR_TONE, getInitials } from "@/components/user-avatar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { fullDateFormatter } from "@/lib/format-date";
 import { roleLabels } from "@/lib/roles";
@@ -47,13 +47,13 @@ export function UsersTable({ users, currentUserId, onEdit, onDelete }: UsersTabl
                   <UserAvatar
                     initials={getInitials(name, user.email)}
                     src={user.avatarUrl}
-                    className={cn("size-8 text-xs font-medium", avatarTone(user.idUser))}
+                    className={cn("size-8 text-xs font-medium", AVATAR_TONE)}
                   />
                   <div className="min-w-0">
                     <p className="flex items-center gap-2 text-sm font-medium">
                       <span className="truncate">{name}</span>
                       {isCurrentUser && (
-                        <span className="rounded-full bg-muted px-1.5 text-[11px] font-medium text-muted-foreground">
+                        <span className="rounded-full border px-1.5 text-[11px] font-medium text-muted-foreground">
                           tú
                         </span>
                       )}

@@ -134,7 +134,7 @@ export function ServiceForm({ service }: { service: Service | null }) {
                   onClick={() => set("category", category)}
                   className={cn(
                     "h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors",
-                    selected ? "bg-primary/10 text-primary" : "bg-muted/70 text-muted-foreground hover:bg-muted",
+                    selected ? "bg-primary text-primary-foreground" : "border bg-background text-foreground hover:bg-muted",
                   )}
                 >
                   {category}
@@ -180,7 +180,7 @@ export function ServiceForm({ service }: { service: Service | null }) {
             // eslint-disable-next-line @next/next/no-img-element
             <img src={previewUrl} alt="" className="size-20 shrink-0 rounded-xl border object-cover" />
           ) : (
-            <div className="flex size-20 shrink-0 items-center justify-center rounded-xl bg-muted text-muted-foreground">
+            <div className="flex size-20 shrink-0 items-center justify-center rounded-xl border text-muted-foreground">
               <ImagePlus className="size-6" />
             </div>
           )}

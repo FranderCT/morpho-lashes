@@ -7,7 +7,7 @@
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-google-sans), "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+  --font-sans: var(--font-fredoka), ui-rounded, "Segoe UI", Arial, sans-serif;
   --font-mono: var(--font-geist-mono), "SFMono-Regular", "Cascadia Code", "Fira Code", Consolas, monospace;
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -53,67 +53,77 @@
   /* Barra de navegación móvil: separación del borde inferior y espacio total que ocupa (para que el contenido no quede debajo). */
   --nav-bottom: max(0.5rem, calc(env(safe-area-inset-bottom) - 0.5rem));
   --nav-reserve: calc(var(--nav-bottom) + 4.5rem);
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.129 0.042 264.695);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.129 0.042 264.695);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.129 0.042 264.695);
-  /* UI en azul (Ordenáte Planillas); marca visual Ordenáte en logos. */
-  --primary: #1d4ed8;
+  /* Marca Morpho Lash: fondos blancos y texto negro o blanco; el café queda en logo, botones y acentos.
+     El gris de muted/accent es solo para estados pasajeros (hover, selección, carga). */
+  --brand-main: #5c3d2e;
+  --brand-sub: #8a6450;
+  --background: #ffffff;
+  --foreground: #000000;
+  --card: #ffffff;
+  --card-foreground: #000000;
+  --popover: #ffffff;
+  --popover-foreground: #000000;
+  --primary: #5c3d2e;
   --primary-foreground: #ffffff;
-  --secondary: oklch(0.968 0.007 247.896);
-  --secondary-foreground: oklch(0.208 0.042 265.755);
-  --muted: oklch(0.968 0.007 247.896);
-  --muted-foreground: oklch(0.554 0.046 257.417);
-  --accent: #eff6ff;
-  --accent-foreground: #1e3a8a;
+  --secondary: #f4f4f4;
+  --secondary-foreground: #000000;
+  --muted: #f4f4f4;
+  --muted-foreground: #000000;
+  --accent: #f4f4f4;
+  --accent-foreground: #000000;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.929 0.013 255.508);
-  --input: oklch(0.929 0.013 255.508);
-  --ring: #3b82f6;
-  --chart-1: #1d4ed8;
-  --chart-2: #3b82f6;
-  --chart-3: #93c5fd;
-  --chart-4: #0ea5e9;
-  --chart-5: #1e3a8a;
-  --sidebar: oklch(0.984 0.003 247.858);
-  --sidebar-foreground: oklch(0.129 0.042 264.695);
-  --sidebar-primary: #1d4ed8;
+  --border: #e5e5e5;
+  --input: #d4d4d4;
+  --ring: #8a6450;
+  --chart-1: #5c3d2e;
+  --chart-2: #8a6450;
+  --chart-3: #d9c6b8;
+  --chart-4: #b08a74;
+  --chart-5: #3f2a1f;
+  --sidebar: #ffffff;
+  --sidebar-foreground: #000000;
+  --sidebar-primary: #5c3d2e;
   --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: #eff6ff;
-  --sidebar-accent-foreground: #1e40af;
-  --sidebar-border: oklch(0.929 0.013 255.508);
-  --sidebar-ring: #3b82f6;
+  --sidebar-accent: #f4f4f4;
+  --sidebar-accent-foreground: #000000;
+  --sidebar-border: #e5e5e5;
+  --sidebar-ring: #8a6450;
 }
 
 .dark {
-  --background: oklch(0.129 0.042 264.695);
-  --foreground: oklch(0.984 0.003 247.858);
-  --card: oklch(0.208 0.042 265.755);
-  --card-foreground: oklch(0.984 0.003 247.858);
-  --popover: oklch(0.208 0.042 265.755);
-  --popover-foreground: oklch(0.984 0.003 247.858);
-  --primary: #60a5fa;
-  --primary-foreground: #0b1b3f;
-  --secondary: oklch(0.279 0.041 260.031);
-  --secondary-foreground: oklch(0.984 0.003 247.858);
-  --muted: oklch(0.279 0.041 260.031);
-  --muted-foreground: oklch(0.704 0.04 256.788);
-  --accent: oklch(0.3 0.06 260);
-  --accent-foreground: #dbeafe;
+  --brand-main: #f7f7f7;
+  --brand-sub: #d9c6b8;
+  --background: #17100c;
+  --foreground: #f7f2ef;
+  --card: #231812;
+  --card-foreground: #f7f2ef;
+  --popover: #231812;
+  --popover-foreground: #f7f2ef;
+  --primary: #d9c6b8;
+  --primary-foreground: #2b1d16;
+  --secondary: #32231b;
+  --secondary-foreground: #f7f2ef;
+  --muted: #32231b;
+  --muted-foreground: #bda596;
+  --accent: #3f2d23;
+  --accent-foreground: #f1e8e2;
   --destructive: oklch(0.704 0.191 22.216);
   --border: oklch(1 0 0 / 10%);
   --input: oklch(1 0 0 / 15%);
-  --ring: #3b82f6;
-  --sidebar: oklch(0.208 0.042 265.755);
-  --sidebar-foreground: oklch(0.984 0.003 247.858);
-  --sidebar-primary: #60a5fa;
-  --sidebar-primary-foreground: #0b1b3f;
-  --sidebar-accent: oklch(0.3 0.06 260);
-  --sidebar-accent-foreground: #dbeafe;
+  --ring: #b08a74;
+  --chart-1: #d9c6b8;
+  --chart-2: #b08a74;
+  --chart-3: #8a6450;
+  --chart-4: #f1e8e2;
+  --chart-5: #5c3d2e;
+  --sidebar: #231812;
+  --sidebar-foreground: #f7f2ef;
+  --sidebar-primary: #d9c6b8;
+  --sidebar-primary-foreground: #2b1d16;
+  --sidebar-accent: #3f2d23;
+  --sidebar-accent-foreground: #f1e8e2;
   --sidebar-border: oklch(1 0 0 / 10%);
-  --sidebar-ring: #3b82f6;
+  --sidebar-ring: #b08a74;
 }
 
 @layer base {
@@ -138,6 +148,21 @@
     cursor: pointer;
   }
 }
+/*
+ * Títulos con las letras «gorditas» del logo (el logo usa Fredoka 700).
+ * Va fuera de @layer para que gane sobre las clases font-* de cada título: el grosor se ajusta solo aquí.
+ */
+h1,
+h2 {
+  font-weight: 600;
+}
+
+/* Excepción a «solo negro»: el texto de ejemplo va en gris para no confundirlo con un dato escrito. */
+input::placeholder,
+textarea::placeholder {
+  color: #737373;
+}
+
 /* react-phone-number-input — match shadcn Input look */
 .PhoneInputCountry {
   margin-right: 0.25rem;

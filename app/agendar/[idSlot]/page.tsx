@@ -78,7 +78,7 @@ export default function ReservarPage() {
   if (booked) {
     return (
       <main className="flex flex-1 flex-col items-center px-4 pt-16 pb-12 text-center md:px-6">
-        <div className="flex size-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+        <div className="flex size-16 items-center justify-center rounded-full border-2 border-emerald-600 text-emerald-600">
           <Check className="size-8" />
         </div>
         <h1 className="mt-5 text-2xl font-normal tracking-tight">¡Listo, ya tienes tu cita!</h1>
@@ -109,7 +109,7 @@ export default function ReservarPage() {
   if (!slot) {
     return (
       <main className="flex flex-1 flex-col items-center px-4 pt-16 pb-12 text-center md:px-6">
-        <div className="flex size-14 items-center justify-center rounded-full bg-muted">
+        <div className="flex size-14 items-center justify-center rounded-full border">
           <CalendarX className="size-7 text-muted-foreground/50" />
         </div>
         <h1 className="mt-4 text-xl font-normal">Este horario ya no está disponible</h1>
@@ -138,7 +138,7 @@ export default function ReservarPage() {
           <h1 className="text-2xl font-normal tracking-tight">Confirma tu cita</h1>
         </div>
 
-        <div className="flex items-center gap-4 rounded-2xl bg-primary/[0.06] px-5 py-4">
+        <div className="flex items-center gap-4 rounded-2xl border px-5 py-4">
           <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
             <CalendarClock className="size-5" />
           </span>
@@ -150,7 +150,7 @@ export default function ReservarPage() {
               {timeFormatter.format(start)}
             </p>
           </div>
-          <Link href="/agendar" className="shrink-0 text-sm font-medium text-primary hover:underline">
+          <Link href="/agendar" className="shrink-0 text-sm font-medium text-foreground hover:underline">
             Cambiar
           </Link>
         </div>
@@ -159,7 +159,7 @@ export default function ReservarPage() {
           {sessionLoading ? (
             <Skeleton className="h-40 w-full rounded-xl" />
           ) : !sessionUser ? (
-            <div className="flex flex-col items-center gap-3 rounded-xl bg-muted/50 px-6 py-6 text-center">
+            <div className="flex flex-col items-center gap-3 rounded-xl border px-6 py-6 text-center">
               <p className="text-sm text-muted-foreground">
                 Inicia sesión con Google para reservar. Volverás aquí para terminar.
               </p>

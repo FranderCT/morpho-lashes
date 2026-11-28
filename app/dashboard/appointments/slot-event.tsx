@@ -20,17 +20,17 @@ const BLOCK_STYLES: Record<AppointmentSlot["status"], { block: string; title: st
   CONFIRMED: {
     block: "bg-primary text-primary-foreground hover:bg-primary/90",
     title: "text-primary-foreground",
-    meta: "text-primary-foreground/80",
+    meta: "text-primary-foreground",
   },
   BOOKED: {
-    block: "border border-primary bg-[color-mix(in_oklab,var(--primary)_8%,var(--background))] hover:bg-[color-mix(in_oklab,var(--primary)_14%,var(--background))]",
-    title: "text-primary",
-    meta: "text-primary/80",
+    block: "border-2 border-primary bg-background hover:bg-muted",
+    title: "text-foreground",
+    meta: "text-foreground",
   },
   AVAILABLE: {
     block: "border border-dashed border-muted-foreground/45 bg-background hover:bg-muted/60",
     title: "text-muted-foreground",
-    meta: "text-muted-foreground/80",
+    meta: "text-foreground",
   },
 };
 
@@ -149,14 +149,14 @@ export function SlotEvent({ item, wide, past, onConfirm, onRelease, onDelete }: 
               href={`https://wa.me/${slot.customerPhone.replace(/\D/g, "")}`}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center gap-3 text-primary hover:underline"
+              className="flex items-center gap-3 text-foreground hover:underline"
             >
               <Phone className="size-3.5 shrink-0" />
               <span className="truncate">{slot.customerPhone}</span>
             </a>
           )}
           {slot.customerEmail && (
-            <a href={`mailto:${slot.customerEmail}`} className="flex items-center gap-3 text-primary hover:underline">
+            <a href={`mailto:${slot.customerEmail}`} className="flex items-center gap-3 text-foreground hover:underline">
               <Mail className="size-3.5 shrink-0" />
               <span className="truncate">{slot.customerEmail}</span>
             </a>

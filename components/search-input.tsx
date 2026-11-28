@@ -31,7 +31,7 @@ export function SearchInput({
       <Input
         className={
           soft
-            ? "h-11 rounded-full border-transparent bg-muted/70 pl-11 shadow-none focus-visible:border-transparent focus-visible:bg-background"
+            ? "h-11 rounded-full bg-background pl-11 shadow-none"
             : "pl-9"
         }
         placeholder={placeholder}

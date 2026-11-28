@@ -72,7 +72,7 @@ export function AppointmentDateTimeFields({
                   "flex flex-col items-center gap-1 rounded-xl py-2.5 text-xs transition-colors",
                   selected
                     ? "bg-primary text-primary-foreground"
-                    : "bg-muted/70 text-foreground hover:bg-primary/10 hover:text-primary",
+                    : "border bg-background text-foreground hover:bg-muted",
                   isPast && !selected && "text-muted-foreground",
                   disabled && "pointer-events-none opacity-50",
                 )}
@@ -81,7 +81,7 @@ export function AppointmentDateTimeFields({
                 <span
                   className={cn(
                     "flex size-7 items-center justify-center rounded-full text-sm font-medium tabular-nums",
-                    dateValue === today && !selected && "bg-primary/10 text-primary",
+                    dateValue === today && !selected && "border-2 border-primary",
                   )}
                 >
                   {day.getDate()}
