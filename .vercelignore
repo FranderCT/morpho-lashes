@@ -1,0 +1,9 @@
+# Nunca subir secretos ni archivos locales en un deploy por CLI
+.env*
+!.env.example
+.claude
+.playwright-mcp
+design
+generated
+.next
+node_modules
