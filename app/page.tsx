@@ -30,7 +30,7 @@ export default async function Home() {
             Agenda tu cita de pestañas
           </h1>
           <p className="mt-6 max-w-xl text-lg text-balance sm:text-xl">
-            Elige un horario disponible.
+            Ingrese a agendar cita para elegir un horario disponible
           </p>
           <div className="mt-10 flex w-full flex-col justify-center gap-3 sm:w-auto sm:flex-row">
             <Link href="/agendar" className={cn(buttonVariants(), "h-14 rounded-full px-10 text-base")}>

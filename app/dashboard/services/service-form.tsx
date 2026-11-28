@@ -13,9 +13,11 @@ import {
   RadioListField,
 } from "@/components/outlined-fields";
 import { Button } from "@/components/ui/button";
+import { Dialog } from "@/components/ui/dialog";
 import { formatFileSize, MAX_SERVICE_IMAGE_BYTES, SERVICE_CATEGORIES } from "@/lib/format-service";
-import { optimizeImage } from "@/lib/optimize-image";
+import { optimizeImage, type CropArea } from "@/lib/optimize-image";
 import { cn } from "@/lib/utils";
+import { CropDialog } from "./crop-dialog";
 import { saveService } from "./save-service";
 import { errorMessages, fetchServices, type Service, type ServiceFormValues } from "./types";
 
@@ -58,6 +60,13 @@ export function ServiceForm({ service }: { service: Service | null }) {
   useEffect(() => () => void (objectUrl && URL.revokeObjectURL(objectUrl)), [objectUrl]);
   const previewUrl = objectUrl ?? service?.imageUrl ?? null;
 
+  // Foto original elegida: se conserva para poder volver a encuadrarla antes de guardar.
+  const [source, setSource] = useState<File | null>(null);
+  const [cropOpen, setCropOpen] = useState(false);
+  const [unreadable, setUnreadable] = useState(false);
+  const sourceUrl = useMemo(() => (source ? URL.createObjectURL(source) : null), [source]);
+  useEffect(() => () => void (sourceUrl && URL.revokeObjectURL(sourceUrl)), [sourceUrl]);
+
   // Sugerencias: las de siempre + las que ya se usan en otros servicios.
   const { data: allServices } = useQuery({ queryKey: ["services"], queryFn: fetchServices });
   const categorySuggestions = useMemo(() => {
@@ -77,16 +86,19 @@ export function ServiceForm({ service }: { service: Service | null }) {
     },
   });
 
-  // Se optimiza al elegir: si la foto no sirve, se avisa antes de guardar.
+  // Se recorta y optimiza antes de guardar: si la foto no sirve, se avisa de una vez.
   const optimize = useMutation({
-    mutationFn: async (file: File) => {
-      const optimized = await optimizeImage(file).catch(() => {
+    mutationFn: async ({ file, area }: { file: File; area: CropArea }) => {
+      const optimized = await optimizeImage(file, area).catch(() => {
         throw new Error(errorMessages.INVALID_FILE_TYPE);
       });
       if (optimized.size > MAX_SERVICE_IMAGE_BYTES) throw new Error(errorMessages.FILE_TOO_LARGE);
       return optimized;
     },
-    onSuccess: (file) => set("imageFile", file),
+    onSuccess: (file) => {
+      set("imageFile", file);
+      setCropOpen(false);
+    },
   });
   const isBusy = save.isPending || optimize.isPending;
 
@@ -192,9 +204,9 @@ export function ServiceForm({ service }: { service: Service | null }) {
         <div className="flex items-center gap-4 md:pt-2">
           {previewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={previewUrl} alt="" className="size-20 shrink-0 rounded-xl border object-cover" />
+            <img src={previewUrl} alt="" className="aspect-4/3 w-28 shrink-0 rounded-xl border object-cover" />
           ) : (
-            <div className="flex size-20 shrink-0 items-center justify-center rounded-xl border text-muted-foreground">
+            <div className="flex aspect-4/3 w-28 shrink-0 items-center justify-center rounded-xl border text-muted-foreground">
               <ImagePlus className="size-6" />
             </div>
           )}
@@ -206,16 +218,27 @@ export function ServiceForm({ service }: { service: Service | null }) {
               disabled={isBusy}
               onClick={() => fileRef.current?.click()}
             >
-              {optimize.isPending ? "Optimizando…" : previewUrl ? "Cambiar imagen" : "Subir imagen"}
+              {previewUrl ? "Cambiar imagen" : "Subir imagen"}
             </Button>
+            {values.imageFile && (
+              <Button
+                type="button"
+                variant="ghost"
+                className="h-10 rounded-full px-5"
+                disabled={isBusy}
+                onClick={() => setCropOpen(true)}
+              >
+                Ajustar recorte
+              </Button>
+            )}
             {values.imageFile && (
               <span className="max-w-56 truncate text-xs text-muted-foreground">
                 {values.imageFile.name} · {formatFileSize(values.imageFile.size)}
               </span>
             )}
-            {optimize.error && (
+            {unreadable && (
               <span role="alert" className="text-xs text-destructive">
-                {optimize.error.message}
+                {errorMessages.INVALID_FILE_TYPE}
               </span>
             )}
           </div>
@@ -226,11 +249,38 @@ export function ServiceForm({ service }: { service: Service | null }) {
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
-              if (file) optimize.mutate(file);
+              if (file) {
+                optimize.reset();
+                setUnreadable(false);
+                setSource(file);
+                setCropOpen(true);
+              }
               e.target.value = ""; // permite volver a elegir el mismo archivo
             }}
           />
         </div>
+        <Dialog
+          open={cropOpen}
+          onOpenChange={(open) => {
+            if (!open && !optimize.isPending) setCropOpen(false);
+          }}
+        >
+          {source && sourceUrl && (
+            <CropDialog
+              key={sourceUrl}
+              src={sourceUrl}
+              isPending={optimize.isPending}
+              error={optimize.error?.message}
+              onCancel={() => setCropOpen(false)}
+              onCrop={(area) => optimize.mutate({ file: source, area })}
+              onUnreadable={() => {
+                setCropOpen(false);
+                setSource(null);
+                setUnreadable(true);
+              }}
+            />
+          )}
+        </Dialog>
       </FormSection>
 
       <FormSection id="service-visibility" title="Visibilidad">
