@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
@@ -43,6 +44,9 @@ export function GooglePrompt() {
             Ahora no
           </Button>
         </div>
+        <Link href="/privacidad" onClick={dismiss} className="text-sm underline underline-offset-4">
+          Política de privacidad
+        </Link>
       </DialogContent>
     </Dialog>
   );

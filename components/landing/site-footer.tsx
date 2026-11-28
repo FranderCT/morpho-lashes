@@ -9,9 +9,14 @@ export function SiteFooter() {
         <p>
           © {new Date().getFullYear()} {PRODUCT_NAME}
         </p>
-        <Link href="/login" className="underline-offset-4 hover:underline">
-          Iniciar sesión
-        </Link>
+        <div className="flex flex-wrap gap-x-6 gap-y-2">
+          <Link href="/privacidad" className="underline-offset-4 hover:underline">
+            Política de privacidad
+          </Link>
+          <Link href="/login" className="underline-offset-4 hover:underline">
+            Iniciar sesión
+          </Link>
+        </div>
       </div>
     </footer>
   );

@@ -16,6 +16,7 @@ import { Spinner } from "@/components/ui/spinner";
 import { useSession } from "@/hooks/useSession";
 import { dayFormatter, shortDateFormatter, timeFormatter } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
+import { AccountMenu } from "../account-menu";
 import { fetchAvailableSlots, formatSlot, type PublicSlot } from "../shared";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -29,10 +30,13 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 
 function Crumbs() {
   return (
-    <PageBreadcrumb
-      home={{ label: "Inicio", href: "/" }}
-      items={[{ label: "Agendar cita", href: "/agendar" }, { label: "Confirmar cita" }]}
-    />
+    <div className="flex min-h-8 items-center justify-between gap-4">
+      <PageBreadcrumb
+        home={{ label: "Inicio", href: "/" }}
+        items={[{ label: "Agendar cita", href: "/agendar" }, { label: "Confirmar cita" }]}
+      />
+      <AccountMenu />
+    </div>
   );
 }
 
@@ -139,14 +143,14 @@ export default function ReservarPage() {
   const start = new Date(slot.startAt);
 
   return (
-    <main className="flex-1 px-4 pt-4 md:px-6">
+    <main className="flex flex-1 flex-col px-4 pt-4 md:px-6">
       <form
         onSubmit={(event) => {
           event.preventDefault();
           setError(null);
           book.mutate();
         }}
-        className="mx-auto flex w-full max-w-2xl flex-col gap-8"
+        className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8"
       >
         <div className="flex flex-col gap-3">
           <Crumbs />

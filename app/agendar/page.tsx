@@ -11,6 +11,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/useSession";
 import { dayFormatter, formatWeekRange, shortDateFormatter, timeFormatter } from "@/lib/format-date";
 import { getMondayOfWeek } from "@/lib/schedule-week";
+import { AccountMenu } from "./account-menu";
 import { fetchAvailableSlots, type PublicSlot } from "./shared";
 
 function addDays(date: Date, days: number): Date {
@@ -55,7 +56,10 @@ export default function AgendarPage() {
     <>
       <main className="flex-1 px-4 pt-4 pb-12 md:px-6">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
-          <PageBreadcrumb home={{ label: "Inicio", href: "/" }} items={[{ label: "Agendar cita" }]} />
+          <div className="flex min-h-8 items-center justify-between gap-4">
+            <PageBreadcrumb home={{ label: "Inicio", href: "/" }} items={[{ label: "Agendar cita" }]} />
+            <AccountMenu />
+          </div>
           <div>
             <h1 className="text-2xl font-normal tracking-tight">Agenda tu cita</h1>
             <p className="text-sm text-muted-foreground">
