@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 const DESCRIPTIONS: Record<string, string> = {
   "/dashboard/appointments": "Horarios de la semana, reservas y confirmaciones.",
   "/dashboard/services": "Tipos de servicio, precios e imágenes.",
+  "/dashboard/claude": "Conecta Claude para gestionar Morpho desde el celular.",
   "/dashboard/users": "Accesos del equipo y clientas registradas.",
 };
 

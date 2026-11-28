@@ -1,4 +1,4 @@
-import { CalendarDays, Home, Users, type LucideIcon } from "lucide-react";
+import { Bot, CalendarDays, Home, Users, type LucideIcon } from "lucide-react";
 import { LashIcon } from "@/components/icons/lash-icon";
 import type { Role } from "@/lib/roles";
 
@@ -26,7 +26,10 @@ export const navGroups: NavGroup[] = [
   },
   {
     label: "Plataforma",
-    items: [{ href: "/dashboard/users", label: "Usuarios", icon: Users, roles: ["SUPER_ADMIN"] }],
+    items: [
+      { href: "/dashboard/claude", label: "Claude", icon: Bot },
+      { href: "/dashboard/users", label: "Usuarios", icon: Users, roles: ["SUPER_ADMIN"] },
+    ],
   },
 ];
 

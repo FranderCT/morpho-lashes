@@ -10,6 +10,10 @@ Morpho expone un servidor MCP remoto en `https://<tu-dominio>/api/mcp` para que 
 
 ## Conectar desde Claude
 
+Desde el panel: **Dashboard → Claude** (`/dashboard/claude`) copia la URL y abre los conectores.
+
+O manualmente:
+
 1. En [claude.ai](https://claude.ai) ve a **Customize → Connectors → Add custom connector**.
 2. Nombre: `Morpho Lash`.
 3. URL: `https://<tu-dominio>/api/mcp`.
