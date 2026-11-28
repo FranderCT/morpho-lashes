@@ -10,9 +10,6 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { groupServicesByCategory } from "@/lib/format-service";
 import { cn } from "@/lib/utils";
 
-/** Por ahora el estudio solo trabaja pestañas: estas categorías no se publican en la landing. */
-const HIDDEN_CATEGORIES = new Set(["cejas"]);
-
 /** Recortes provisionales para los servicios que aún no tienen foto subida desde el panel. */
 const PLACEHOLDER_PHOTOS = [1, 2, 3, 4, 5].map((n) => `/servicios-provisional/pestanas-${n}.jpg`);
 
@@ -20,9 +17,7 @@ export default async function Home() {
   // El catálogo se edita desde el panel, así que se consulta en cada visita y no durante el build.
   await connection();
 
-  const services = (await listActiveServices()).filter(
-    (service) => !HIDDEN_CATEGORIES.has(service.category.trim().toLowerCase()),
-  );
+  const services = await listActiveServices();
   // Una sola tira, ordenada por categoría.
   const carouselServices = groupServicesByCategory(services)
     .flatMap((group) => group.services)

@@ -22,8 +22,12 @@ export function colonesToCents(colones: string): number {
   return value * 100;
 }
 
+/** Reglas de la foto de un servicio. El máximo queda bajo el límite de 4,5 MB por petición de Vercel. */
+export const SERVICE_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+export const MAX_SERVICE_IMAGE_BYTES = 4 * 1024 * 1024;
+
 /** Categorías sugeridas, en el orden en que se muestran. Se pueden crear otras desde el formulario. */
-export const SERVICE_CATEGORIES = ["Extensiones", "Retoques", "Lifting", "Cejas", "Otros"] as const;
+export const SERVICE_CATEGORIES = ["Extensiones", "Retoques", "Lifting", "Otros"] as const;
 
 function categoryRank(category: string): number {
   const index = SERVICE_CATEGORIES.findIndex((item) => item.toLowerCase() === category.toLowerCase());

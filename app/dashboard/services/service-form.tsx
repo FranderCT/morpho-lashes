@@ -13,10 +13,10 @@ import {
   RadioListField,
 } from "@/components/outlined-fields";
 import { Button } from "@/components/ui/button";
-import { SERVICE_CATEGORIES } from "@/lib/format-service";
+import { MAX_SERVICE_IMAGE_BYTES, SERVICE_CATEGORIES, SERVICE_IMAGE_TYPES } from "@/lib/format-service";
 import { cn } from "@/lib/utils";
 import { saveService } from "./save-service";
-import { fetchServices, type Service, type ServiceFormValues } from "./types";
+import { errorMessages, fetchServices, type Service, type ServiceFormValues } from "./types";
 
 const VISIBILITY_OPTIONS = [
   { value: "visible", label: "Visible", description: "Las clientas lo pueden elegir al reservar." },
@@ -47,6 +47,7 @@ export function ServiceForm({ service }: { service: Service | null }) {
   const fileRef = useRef<HTMLInputElement>(null);
   const [values, setValues] = useState(() => initialValues(service));
   const [errors, setErrors] = useState<Errors>({});
+  const [imageError, setImageError] = useState<string | null>(null);
   const set = <K extends keyof ServiceFormValues>(key: K, value: ServiceFormValues[K]) =>
     setValues((current) => ({ ...current, [key]: value }));
 
@@ -75,6 +76,18 @@ export function ServiceForm({ service }: { service: Service | null }) {
       router.push("/dashboard/services");
     },
   });
+
+  // Se valida al elegir: si fallara al guardar, el servicio ya estaría creado sin foto.
+  function selectImage(file: File | null) {
+    if (!file) return;
+    const code = !SERVICE_IMAGE_TYPES.includes(file.type)
+      ? "INVALID_FILE_TYPE"
+      : file.size > MAX_SERVICE_IMAGE_BYTES
+        ? "FILE_TOO_LARGE"
+        : null;
+    setImageError(code && errorMessages[code]);
+    if (!code) set("imageFile", file);
+  }
 
   function handleSubmit() {
     const next: Errors = {};
@@ -174,7 +187,7 @@ export function ServiceForm({ service }: { service: Service | null }) {
         </div>
       </FormSection>
 
-      <FormSection id="service-image" title="Imagen" note="JPG, PNG o WEBP, máximo 5 MB.">
+      <FormSection id="service-image" title="Imagen" note="JPG, PNG o WEBP, máximo 4 MB.">
         <div className="flex items-center gap-4 md:pt-2">
           {previewUrl ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -197,13 +210,21 @@ export function ServiceForm({ service }: { service: Service | null }) {
             {values.imageFile && (
               <span className="max-w-56 truncate text-xs text-muted-foreground">{values.imageFile.name}</span>
             )}
+            {imageError && (
+              <span role="alert" className="text-xs text-destructive">
+                {imageError}
+              </span>
+            )}
           </div>
           <input
             ref={fileRef}
             type="file"
-            accept="image/jpeg,image/png,image/webp"
+            accept={SERVICE_IMAGE_TYPES.join(",")}
             className="hidden"
-            onChange={(e) => set("imageFile", e.target.files?.[0] ?? null)}
+            onChange={(e) => {
+              selectImage(e.target.files?.[0] ?? null);
+              e.target.value = ""; // permite volver a elegir el mismo archivo
+            }}
           />
         </div>
       </FormSection>

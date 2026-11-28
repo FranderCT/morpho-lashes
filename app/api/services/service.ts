@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { ServiceType } from "@/generated/prisma/client";
+import { MAX_SERVICE_IMAGE_BYTES, SERVICE_IMAGE_TYPES } from "@/lib/format-service";
 import { SERVICE_IMAGES_BUCKET, supabase } from "@/lib/supabase";
 import {
   createService,
@@ -10,13 +11,6 @@ import {
   updateServiceImage,
 } from "./repository";
 import type { CreateServiceInput, UpdateServiceInput } from "./schema";
-
-const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
-const ALLOWED_IMAGE_TYPES = new Set([
-  "image/jpeg",
-  "image/png",
-  "image/webp",
-]);
 
 function extensionFromMimeType(mimeType: string) {
   switch (mimeType) {
@@ -80,10 +74,10 @@ export async function setServiceImage(idService: string, file: File) {
     return { error: "NOT_FOUND" as const };
   }
 
-  if (!ALLOWED_IMAGE_TYPES.has(file.type)) {
+  if (!SERVICE_IMAGE_TYPES.includes(file.type)) {
     return { error: "INVALID_FILE_TYPE" as const };
   }
-  if (file.size > MAX_IMAGE_BYTES) {
+  if (file.size > MAX_SERVICE_IMAGE_BYTES) {
     return { error: "FILE_TOO_LARGE" as const };
   }
 

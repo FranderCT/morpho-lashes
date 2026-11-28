@@ -28,7 +28,7 @@ export const errorMessages: Record<string, string> = {
   NOT_FOUND: "El servicio ya no existe o fue eliminado.",
   UNAUTHORIZED: "Tu sesión expiró. Vuelve a iniciar sesión.",
   INVALID_FILE_TYPE: "La imagen debe ser JPG, PNG o WEBP.",
-  FILE_TOO_LARGE: "La imagen debe pesar menos de 5MB.",
+  FILE_TOO_LARGE: "La imagen debe pesar menos de 4 MB.",
   UPLOAD_FAILED: "No se pudo subir la imagen. Inténtalo de nuevo.",
 };
 

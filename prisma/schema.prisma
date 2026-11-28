@@ -48,7 +48,7 @@ model ServiceType {
   idService        String    @id @default(uuid())
   name             String
   description      String
-  /// Agrupa el catálogo (Extensiones, Retoques, Lifting, Cejas…); texto libre para poder crear nuevas
+  /// Agrupa el catálogo (Extensiones, Retoques, Lifting…); texto libre para poder crear nuevas
   category         String    @default("Otros")
   /// Precio en céntimos de colón (p. ej. 2500000 = ₡25 000)
   priceCents       Int

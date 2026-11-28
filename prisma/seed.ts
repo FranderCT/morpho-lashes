@@ -40,9 +40,6 @@ async function main() {
       { name: "Retoque volumen", description: "Relleno de volumen o mega volumen entre 2 y 3 semanas después de la aplicación.", category: "Retoques", priceColones: 18000, durationMinutes: 90 },
       { name: "Lifting de pestañas", description: "Curva tus pestañas naturales desde la raíz; dura de 6 a 8 semanas, sin extensiones.", category: "Lifting", priceColones: 15000, durationMinutes: 60 },
       { name: "Lifting + tinte", description: "Lifting de pestañas con tinte negro para que se vean más largas y oscuras.", category: "Lifting", priceColones: 18000, durationMinutes: 75 },
-      { name: "Laminado de cejas", description: "Peina y fija las cejas en la dirección deseada para un efecto lleno y ordenado.", category: "Cejas", priceColones: 15000, durationMinutes: 60 },
-      { name: "Diseño de cejas", description: "Diseño según tu rostro con depilación con pinza y cera.", category: "Cejas", priceColones: 6000, durationMinutes: 30 },
-      { name: "Diseño + tinte de cejas", description: "Diseño de cejas con tinte para definir y rellenar espacios.", category: "Cejas", priceColones: 10000, durationMinutes: 45 },
       { name: "Retiro de extensiones", description: "Retiro seguro de extensiones con removedor profesional, sin dañar tus pestañas.", category: "Otros", priceColones: 5000, durationMinutes: 30 },
     ];
     await prisma.serviceType.createMany({
