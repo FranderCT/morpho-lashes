@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import { Suspense, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarX, ChevronLeft, ChevronRight } from "lucide-react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
@@ -12,6 +12,7 @@ import { useSession } from "@/hooks/useSession";
 import { dayFormatter, formatWeekRange, shortDateFormatter, timeFormatter } from "@/lib/format-date";
 import { getMondayOfWeek } from "@/lib/schedule-week";
 import { AccountMenu } from "./account-menu";
+import { SelectedService, useSelectedService } from "./selected-service";
 import { fetchAvailableSlots, type PublicSlot } from "./shared";
 
 function addDays(date: Date, days: number): Date {
@@ -33,8 +34,18 @@ function groupByDay(slots: PublicSlot[]) {
 
 /** Reservas para clientas: mismo lenguaje visual que el dashboard (planillas-cr). */
 export default function AgendarPage() {
+  // useSearchParams (servicio elegido) necesita un límite de Suspense.
+  return (
+    <Suspense>
+      <Horarios />
+    </Suspense>
+  );
+}
+
+function Horarios() {
   const [weekStart, setWeekStart] = useState(() => getMondayOfWeek(new Date()));
   const { data: sessionUser, isLoading: sessionLoading } = useSession();
+  const { service, query } = useSelectedService();
 
   const { data: slots, isLoading } = useQuery({
     queryKey: ["public-appointment-slots"],
@@ -67,10 +78,12 @@ export default function AgendarPage() {
             </p>
           </div>
 
+          {service && <SelectedService service={service} removeHref="/agendar" />}
+
           {!sessionLoading && !sessionUser && (
             <div className="flex flex-col items-center gap-3 rounded-xl border px-6 py-6 text-center">
               <p className="text-sm text-muted-foreground">Inicia sesión con tu cuenta de Google para reservar.</p>
-              <GoogleSignInButton returnTo="/agendar" className="max-w-xs" />
+              <GoogleSignInButton returnTo={`/agendar${query}`} className="max-w-xs" />
             </div>
           )}
 
@@ -145,7 +158,7 @@ export default function AgendarPage() {
                       {daySlots.map((slot) => (
                         <Link
                           key={slot.idSlot}
-                          href={`/agendar/${slot.idSlot}`}
+                          href={`/agendar/${slot.idSlot}${query}`}
                           className="flex h-9 items-center rounded-full border px-4 text-sm font-medium tabular-nums transition-colors hover:border-primary hover:bg-muted hover:text-foreground"
                         >
                           {timeFormatter.format(new Date(slot.startAt))}

@@ -71,6 +71,11 @@ export async function proxy(request: NextRequest) {
   return NextResponse.next({ request: { headers } });
 }
 
+/**
+ * Auth por cookie de sesión web.
+ * No incluir /api/mcp, /api/oauth/* ni /.well-known/*: el conector Claude
+ * usa Bearer OAuth (MCP), no la cookie Morpho.
+ */
 export const config = {
   matcher: [
     "/api/users",

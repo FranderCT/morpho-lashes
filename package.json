@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",
+    "@modelcontextprotocol/server": "^2.4.0",
     "@prisma/adapter-pg": "^7.10.0",
     "@prisma/client": "^7.10.0",
     "@supabase/supabase-js": "^2.116.0",
@@ -23,6 +24,7 @@
     "jose": "^6.2.12",
     "libphonenumber-js": "1.13.12",
     "lucide-react": "^1.41.0",
+    "mcp-handler": "^2.4.0",
     "next": "16.3.4",
     "pg": "^8.23.0",
     "react": "19.2.8",

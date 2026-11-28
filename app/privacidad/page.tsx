@@ -62,7 +62,7 @@ export default function PrivacidadPage() {
               </li>
               <li>
                 <strong>Al reservar una cita:</strong> tu nombre, tu correo, tu número de WhatsApp o teléfono, y el
-                horario y servicio reservados.
+                horario y servicio reservados, y las notas que quieras dejar.
               </li>
             </ul>
           </Section>

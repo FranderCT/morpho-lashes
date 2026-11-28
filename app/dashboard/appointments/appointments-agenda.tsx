@@ -120,6 +120,9 @@ function AgendaSlotCard({
               <span className="truncate">{slot.customerEmail}</span>
             </a>
           )}
+          {slot.notes && (
+            <p className="text-xs break-words whitespace-pre-wrap text-muted-foreground">Notas: {slot.notes}</p>
+          )}
         </div>
       ) : (
         <p className="pr-2.5 text-xs text-muted-foreground">Disponible para reservar</p>

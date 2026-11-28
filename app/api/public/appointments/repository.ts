@@ -10,6 +10,27 @@ export function listAvailableSlots() {
   });
 }
 
+export function listSlotsForCustomer(idCustomer: string) {
+  return prisma.appointmentSlot.findMany({
+    where: {
+      idCustomer,
+      status: { in: ["BOOKED", "CONFIRMED"] },
+      startAt: { gte: new Date() },
+    },
+    orderBy: { startAt: "asc" },
+    include: {
+      service: {
+        select: {
+          idService: true,
+          name: true,
+          priceCents: true,
+          durationMinutes: true,
+        },
+      },
+    },
+  });
+}
+
 export async function bookSlot(
   idSlot: string,
   customer: { idUser: string; email: string },
@@ -27,6 +48,7 @@ export async function bookSlot(
       customerEmail: customer.email,
       customerPhone: input.customerPhone,
       idService: input.idService ?? null,
+      notes: input.notes || null,
       idCustomer: customer.idUser,
     },
   });

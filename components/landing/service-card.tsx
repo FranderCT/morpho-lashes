@@ -1,5 +1,8 @@
 import Image from "next/image";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button-variants";
 import { formatDuration, formatPriceCents, groupServicesByCategory } from "@/lib/format-service";
+import { cn } from "@/lib/utils";
 
 export type ServiceCardData = {
   idService: string;
@@ -29,7 +32,7 @@ export function toServiceCards(
     }));
 }
 
-/** Foto, nombre, descripción, duración y precio de un servicio. Va dentro de un `<li>` en columna. */
+/** Foto, nombre, descripción, duración, precio y botón para agendar un servicio. Va dentro de un `<li>` en columna. */
 export function ServiceCard({
   service,
   eager = false,
@@ -55,6 +58,13 @@ export function ServiceCard({
         <span>{formatDuration(service.durationMinutes)}</span>
         <span className="text-2xl font-semibold">{formatPriceCents(service.priceCents)}</span>
       </div>
+      <Link
+        href={`/agendar?servicio=${service.idService}`}
+        aria-label={`Agendar este servicio: ${service.name}`}
+        className={cn(buttonVariants(), "mt-3 h-10 self-start rounded-full px-5 text-sm")}
+      >
+        Agendar este servicio
+      </Link>
     </>
   );
 }

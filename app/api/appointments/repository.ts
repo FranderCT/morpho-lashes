@@ -20,6 +20,31 @@ export function createSlot(startAt: Date) {
   return prisma.appointmentSlot.create({ data: { startAt } });
 }
 
+/** Crea horarios en lote omitiendo duplicados (misma marca de tiempo). */
+export async function bulkCreateSlots(startAts: Date[]) {
+  const requested = [
+    ...new Set(startAts.map((startAt) => startAt.getTime())),
+  ].map((time) => new Date(time));
+
+  const existing = await prisma.appointmentSlot.findMany({
+    where: { startAt: { in: requested } },
+    select: { startAt: true },
+  });
+  const taken = new Set(existing.map((slot) => slot.startAt.getTime()));
+  const toCreate = requested.filter((date) => !taken.has(date.getTime()));
+
+  const result = toCreate.length
+    ? await prisma.appointmentSlot.createMany({
+        data: toCreate.map((startAt) => ({ startAt })),
+      })
+    : { count: 0 };
+
+  return {
+    created: result.count,
+    skipped: startAts.length - result.count,
+  };
+}
+
 export function deleteSlot(idSlot: string) {
   return prisma.appointmentSlot.delete({ where: { idSlot } });
 }
@@ -34,6 +59,7 @@ export async function releaseSlot(idSlot: string) {
       customerEmail: null,
       customerPhone: null,
       idService: null,
+      notes: null,
     },
   });
   return result.count > 0;

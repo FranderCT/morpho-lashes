@@ -72,6 +72,8 @@ model AppointmentSlot {
   customerName   String?
   customerEmail  String?
   customerPhone  String?
+  /// Comentario libre que deja la clienta al reservar
+  notes          String?
   idService      String?
   service        ServiceType?      @relation(fields: [idService], references: [idService])
   idCustomer     String?
@@ -81,4 +83,56 @@ model AppointmentSlot {
 
   @@index([idCustomer])
   @@map("appointment_slots")
+}
+
+/// Cliente OAuth registrado por DCR (Claude y otros hosts MCP).
+model OAuthClient {
+  id                      String   @id @default(uuid())
+  clientId                String   @unique
+  /// Null para clientes públicos (token_endpoint_auth_method = none).
+  clientSecretHash        String?
+  clientName              String?
+  redirectUris            String[]
+  grantTypes              String[] @default(["authorization_code", "refresh_token"])
+  tokenEndpointAuthMethod String   @default("none")
+  createdAt               DateTime @default(now())
+
+  authCodes     OAuthAuthCode[]
+  refreshTokens OAuthRefreshToken[]
+
+  @@map("oauth_clients")
+}
+
+model OAuthAuthCode {
+  id                  String    @id @default(uuid())
+  code                String    @unique
+  clientId            String
+  client              OAuthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  idUser              String
+  redirectUri         String
+  codeChallenge       String?
+  codeChallengeMethod String?
+  scopes              String[]
+  expiresAt           DateTime
+  usedAt              DateTime?
+  createdAt           DateTime  @default(now())
+
+  @@index([clientId])
+  @@map("oauth_auth_codes")
+}
+
+model OAuthRefreshToken {
+  id        String    @id @default(uuid())
+  tokenHash String    @unique
+  clientId  String
+  client    OAuthClient @relation(fields: [clientId], references: [clientId], onDelete: Cascade)
+  idUser    String
+  scopes    String[]
+  expiresAt DateTime
+  revokedAt DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([clientId])
+  @@index([idUser])
+  @@map("oauth_refresh_tokens")
 }

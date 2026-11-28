@@ -12,6 +12,7 @@ export type AppointmentSlot = {
   customerName: string | null;
   customerEmail: string | null;
   customerPhone: string | null;
+  notes: string | null;
   idService: string | null;
   service: AppointmentService | null;
 };

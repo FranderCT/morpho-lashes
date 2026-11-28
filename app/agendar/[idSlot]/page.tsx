@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { isValidPhoneNumber } from "react-phone-number-input";
 import { CalendarClock, CalendarX, Check } from "lucide-react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { PageBreadcrumb } from "@/components/page-breadcrumb";
-import { FormAlert, OutlinedPhoneField, OutlinedTextField } from "@/components/outlined-fields";
+import { FormAlert, OutlinedPhoneField, OutlinedTextareaField, OutlinedTextField } from "@/components/outlined-fields";
 import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -17,6 +17,7 @@ import { useSession } from "@/hooks/useSession";
 import { dayFormatter, shortDateFormatter, timeFormatter } from "@/lib/format-date";
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "../account-menu";
+import { SelectedService, useSelectedService } from "../selected-service";
 import { fetchAvailableSlots, formatSlot, type PublicSlot } from "../shared";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -40,15 +41,26 @@ function Crumbs() {
   );
 }
 
-/** Página de reserva de un horario: la clienta confirma el día y sus datos de contacto. */
+/** Página de reserva de un horario: la clienta confirma el día, sus datos de contacto y, si quiere, deja notas. */
 export default function ReservarPage() {
+  // useSearchParams (servicio elegido) necesita un límite de Suspense.
+  return (
+    <Suspense>
+      <Reservar />
+    </Suspense>
+  );
+}
+
+function Reservar() {
   const { idSlot } = useParams<{ idSlot: string }>();
   const queryClient = useQueryClient();
   const { data: sessionUser, isLoading: sessionLoading } = useSession();
   // null = la clienta aún no lo editó: se usa lo de su cuenta.
   const [customerName, setCustomerName] = useState<string | null>(null);
   const [customerPhone, setCustomerPhone] = useState<string | null>(null);
+  const [notes, setNotes] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const { service, query, isLoading: serviceLoading } = useSelectedService();
   const [booked, setBooked] = useState<PublicSlot | null>(null);
 
   const { data: slots, isLoading: slotsLoading } = useQuery({
@@ -69,14 +81,26 @@ export default function ReservarPage() {
       const response = await fetch(`/api/public/appointments/${slot.idSlot}/book`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customerName: name, customerPhone: phone }),
+        body: JSON.stringify({
+          customerName: name,
+          customerPhone: phone,
+          idService: service?.idService,
+          notes,
+        }),
       });
       if (response.status === 401) {
         void queryClient.invalidateQueries({ queryKey: ["session"] });
         throw new Error("Tu sesión expiró. Vuelve a iniciar sesión con Google.");
       }
       if (response.status === 409) throw new Error("Ese horario ya fue reservado. Elige otro.");
-      if (response.status === 400) throw new Error("Revisa tus datos e inténtalo de nuevo.");
+      if (response.status === 400) {
+        const data = await response.json().catch(() => null);
+        if (data?.error === "SERVICE_UNAVAILABLE") {
+          void queryClient.invalidateQueries({ queryKey: ["public-services"] });
+          throw new Error("Ese servicio ya no está disponible. Revisa tu cita y confirma de nuevo.");
+        }
+        throw new Error("Revisa tus datos e inténtalo de nuevo.");
+      }
       if (!response.ok) throw new Error("No se pudo reservar. Intenta de nuevo.");
     },
     onSuccess: () => {
@@ -133,7 +157,7 @@ export default function ReservarPage() {
         </div>
         <h1 className="mt-4 text-xl font-normal">Este horario ya no está disponible</h1>
         <p className="mt-1 text-sm text-muted-foreground">Alguien más lo reservó o ya pasó. Elige otro.</p>
-        <Link href="/agendar" className={cn(buttonVariants({ variant: "outline" }), "mt-6 h-10 rounded-full px-5")}>
+        <Link href={`/agendar${query}`} className={cn(buttonVariants({ variant: "outline" }), "mt-6 h-10 rounded-full px-5")}>
           Ver horarios
         </Link>
       </main>
@@ -169,10 +193,16 @@ export default function ReservarPage() {
               {timeFormatter.format(start)}
             </p>
           </div>
-          <Link href="/agendar" className="shrink-0 text-sm font-medium text-foreground hover:underline">
+          <Link href={`/agendar${query}`} className="shrink-0 text-sm font-medium text-foreground hover:underline">
             Cambiar
           </Link>
         </div>
+
+        {service && (
+          <Section title="Servicio">
+            <SelectedService service={service} removeHref={`/agendar/${idSlot}`} />
+          </Section>
+        )}
 
         <Section title="Tus datos">
           {sessionLoading ? (
@@ -182,7 +212,7 @@ export default function ReservarPage() {
               <p className="text-sm text-muted-foreground">
                 Inicia sesión con Google para reservar. Volverás aquí para terminar.
               </p>
-              <GoogleSignInButton returnTo={`/agendar/${idSlot}`} className="max-w-xs" />
+              <GoogleSignInButton returnTo={`/agendar/${idSlot}${query}`} className="max-w-xs" />
             </div>
           ) : (
             <div className="flex flex-col gap-5">
@@ -195,6 +225,13 @@ export default function ReservarPage() {
                 description="Es el de tu cuenta de Google."
               />
               <OutlinedPhoneField label="WhatsApp / Teléfono" required value={phone} onChange={setCustomerPhone} />
+              <OutlinedTextareaField
+                label="Notas"
+                value={notes}
+                onChange={setNotes}
+                maxLength={500}
+                description="Opcional: el estilo que buscas, alergias u otro detalle."
+              />
             </div>
           )}
         </Section>
@@ -206,7 +243,7 @@ export default function ReservarPage() {
           <Button
             type="submit"
             className="h-10 shrink-0 rounded-full px-6"
-            disabled={book.isPending || !sessionUser}
+            disabled={book.isPending || !sessionUser || serviceLoading}
           >
             {book.isPending && <Spinner data-icon="inline-start" />}
             Confirmar cita

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Check, Mail, Phone, RotateCcw, Trash2, X } from "lucide-react";
+import { Check, Mail, Phone, RotateCcw, StickyNote, Trash2, X } from "lucide-react";
 import { LashIcon } from "@/components/icons/lash-icon";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverClose, PopoverContent, PopoverTitle, PopoverTrigger } from "@/components/ui/popover";
@@ -161,6 +161,12 @@ export function SlotEvent({ item, wide, past, onConfirm, onRelease, onDelete }: 
               <Mail className="size-3.5 shrink-0" />
               <span className="truncate">{slot.customerEmail}</span>
             </a>
+          )}
+          {slot.notes && (
+            <p className="flex items-start gap-3">
+              <StickyNote aria-label="Notas" className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+              <span className="max-h-32 min-w-0 overflow-y-auto break-words whitespace-pre-wrap">{slot.notes}</span>
+            </p>
           )}
         </div>
 
