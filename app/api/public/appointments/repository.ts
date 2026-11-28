@@ -10,7 +10,11 @@ export function listAvailableSlots() {
   });
 }
 
-export async function bookSlot(idSlot: string, input: BookSlotInput) {
+export async function bookSlot(
+  idSlot: string,
+  customer: { idUser: string; email: string },
+  input: BookSlotInput
+) {
   const service = await findActiveServiceById(input.idService);
   if (!service) {
     return { error: "SERVICE_UNAVAILABLE" as const };
@@ -21,9 +25,10 @@ export async function bookSlot(idSlot: string, input: BookSlotInput) {
     data: {
       status: "BOOKED",
       customerName: input.customerName,
-      customerEmail: input.customerEmail,
+      customerEmail: customer.email,
       customerPhone: input.customerPhone,
       idService: input.idService,
+      idCustomer: customer.idUser,
     },
   });
 

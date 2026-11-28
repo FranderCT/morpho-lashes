@@ -1,9 +1,9 @@
 import { z } from "zod";
 import { isValidPhoneNumber } from "react-phone-number-input";
 
+/** El correo sale de la sesión (cuenta de Google), no del formulario. */
 export const bookSlotSchema = z.object({
   customerName: z.string().trim().min(2).max(80),
-  customerEmail: z.email().trim().toLowerCase(),
   customerPhone: z
     .string()
     .min(8)

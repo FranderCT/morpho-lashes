@@ -9,15 +9,16 @@ async function main() {
 
   const user = await prisma.user.upsert({
     where: { email: "frandercarrillo2@gmail.com" },
-    update: {},
+    update: { role: "SUPER_ADMIN" },
     create: {
       username: "franderct",
       email: "frandercarrillo2@gmail.com",
       passwordHash,
+      role: "SUPER_ADMIN",
     },
   });
 
-  console.log("Seeded user:", user.idUser, user.username, user.email);
+  console.log("Seeded user:", user.idUser, user.username, user.email, user.role);
 
   const existingServices = await prisma.serviceType.count({
     where: { deletedAt: null },

@@ -3,29 +3,21 @@
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import { AppointmentDateTimeFields } from "@/components/appointment-datetime-fields";
+import { FormDialogContent } from "@/components/form-dialog";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import {
   buildDateTime,
   emptyDateTimeValue,
   type AppointmentDateTimeValue,
 } from "@/lib/appointment-datetime";
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
 
 type CreateSlotDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   weekStart: Date;
   isPending: boolean;
+  error?: string | null;
   onSubmit: (date: Date) => void;
 };
 
@@ -34,54 +26,37 @@ export function CreateSlotDialog({
   onOpenChange,
   weekStart,
   isPending,
+  error,
   onSubmit,
 }: CreateSlotDialogProps) {
-  const [dateTime, setDateTime] = useState<AppointmentDateTimeValue>(
-    emptyDateTimeValue
-  );
-
-  function handleCreate(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const date = buildDateTime(dateTime);
-    if (!date) return;
-    onSubmit(date);
-  }
+  const [dateTime, setDateTime] = useState<AppointmentDateTimeValue>(emptyDateTimeValue);
+  const date = buildDateTime(dateTime);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogTrigger render={<Button />}>
+      <DialogTrigger render={<Button className="h-10 rounded-full px-5" />}>
         <Plus className="size-4" />
         Nuevo horario
       </DialogTrigger>
-      <DialogContent className="gap-6 p-6 sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Nuevo horario disponible</DialogTitle>
-          <DialogDescription>
-            Se mostrará de inmediato en la página pública de agendamiento.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          id="create-slot-form"
-          onSubmit={handleCreate}
-          className="flex flex-col gap-4"
-        >
-          <AppointmentDateTimeFields
-            weekStart={weekStart}
-            value={dateTime}
-            onChange={setDateTime}
-            disabled={isPending}
-          />
-        </form>
-        <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>
-            Cancelar
-          </DialogClose>
-          <Button type="submit" form="create-slot-form" disabled={isPending}>
-            {isPending ? <Spinner data-icon="inline-start" /> : null}
-            Agregar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
+      <FormDialogContent
+        formId="create-slot-form"
+        title="Nuevo horario"
+        description="Aparece de inmediato en la página de reservas."
+        submitLabel="Agregar horario"
+        pendingLabel="Agregando…"
+        isPending={isPending}
+        canSubmit={!!date}
+        error={error}
+        onCancel={() => onOpenChange(false)}
+        onSubmit={() => date && onSubmit(date)}
+      >
+        <AppointmentDateTimeFields
+          weekStart={weekStart}
+          value={dateTime}
+          onChange={setDateTime}
+          disabled={isPending}
+        />
+      </FormDialogContent>
     </Dialog>
   );
 }

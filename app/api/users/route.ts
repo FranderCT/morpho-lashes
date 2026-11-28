@@ -1,14 +1,19 @@
 import { NextRequest, NextResponse } from "next/server";
-import { registerSchema } from "@/app/api/users/schema";
-import { getUsers, registerUser, toPublicUser } from "@/app/api/users/service";
+import { createUserSchema } from "@/app/api/users/schema";
+import {
+  createStaffOrClient,
+  getUsers,
+  toPublicUser,
+} from "@/app/api/users/service";
 
+// El proxy solo deja pasar a SUPER_ADMIN; esto es una segunda barrera.
 function isAuthenticated(request: NextRequest) {
-  return Boolean(request.headers.get("x-user-id"));
+  return request.headers.get("x-user-role") === "SUPER_ADMIN";
 }
 
 export async function GET(request: NextRequest) {
   if (!isAuthenticated(request)) {
-    return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }
 
   const users = await getUsers();
@@ -17,11 +22,11 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   if (!isAuthenticated(request)) {
-    return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+    return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }
 
   const body = await request.json().catch(() => null);
-  const parsed = registerSchema.safeParse(body);
+  const parsed = createUserSchema.safeParse(body);
 
   if (!parsed.success) {
     return NextResponse.json(
@@ -30,7 +35,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = await registerUser(parsed.data);
+  const result = await createStaffOrClient(parsed.data);
   if ("error" in result) {
     return NextResponse.json({ error: result.error }, { status: 409 });
   }

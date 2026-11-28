@@ -1,7 +1,13 @@
+import type { Role } from "@/lib/roles";
+
 export type SessionUser = {
   idUser: string;
   username: string;
   email: string;
+  role: Role;
+  fullName: string | null;
+  avatarUrl: string | null;
+  phone: string | null;
 };
 
 export async function getMe(): Promise<SessionUser> {

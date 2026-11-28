@@ -12,14 +12,28 @@ datasource db {
   provider = "postgresql"
 }
 
+enum Role {
+  SUPER_ADMIN
+  ADMIN
+  CLIENT
+}
+
 model User {
   idUser       String    @id @default(uuid())
   username     String    @unique
   email        String    @unique
-  passwordHash String
+  /// Null para cuentas que solo inician sesión con Google
+  passwordHash String?
+  role         Role      @default(CLIENT)
+  googleId     String?   @unique
+  fullName     String?
+  avatarUrl    String?
+  phone        String?
   createdAt    DateTime  @default(now())
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
+
+  appointments AppointmentSlot[]
 
   @@map("users")
 }
@@ -58,8 +72,11 @@ model AppointmentSlot {
   customerPhone  String?
   idService      String?
   service        ServiceType?      @relation(fields: [idService], references: [idService])
+  idCustomer     String?
+  customer       User?             @relation(fields: [idCustomer], references: [idUser])
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 
+  @@index([idCustomer])
   @@map("appointment_slots")
 }

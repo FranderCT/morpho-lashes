@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import type { Prisma } from "@/generated/prisma/client";
 
 export function findUserByEmail(email: string) {
   return prisma.user.findFirst({ where: { email, deletedAt: null } });
@@ -20,6 +21,10 @@ export function findAnyUserByUsername(username: string) {
   return prisma.user.findUnique({ where: { username } });
 }
 
+export function findAnyUserByGoogleId(googleId: string) {
+  return prisma.user.findUnique({ where: { googleId } });
+}
+
 export function listUsers() {
   return prisma.user.findMany({
     where: { deletedAt: null },
@@ -27,18 +32,11 @@ export function listUsers() {
   });
 }
 
-export function createUser(data: {
-  username: string;
-  email: string;
-  passwordHash: string;
-}) {
+export function createUser(data: Prisma.UserCreateInput) {
   return prisma.user.create({ data });
 }
 
-export function updateUser(
-  idUser: string,
-  data: { username?: string; email?: string; passwordHash?: string }
-) {
+export function updateUser(idUser: string, data: Prisma.UserUpdateInput) {
   return prisma.user.update({ where: { idUser }, data });
 }
 

@@ -10,8 +10,9 @@ export async function PATCH(
   request: NextRequest,
   { params }: { params: Promise<{ idUser: string }> }
 ) {
-  if (!request.headers.get("x-user-id")) {
-    return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  const currentUserId = request.headers.get("x-user-id");
+  if (request.headers.get("x-user-role") !== "SUPER_ADMIN") {
+    return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }
 
   const body = await request.json().catch(() => null);
@@ -25,6 +26,17 @@ export async function PATCH(
   }
 
   const { idUser } = await params;
+  if (
+    currentUserId === idUser &&
+    parsed.data.role &&
+    parsed.data.role !== "SUPER_ADMIN"
+  ) {
+    return NextResponse.json(
+      { error: "CANNOT_DEMOTE_SELF" },
+      { status: 409 }
+    );
+  }
+
   const result = await updateUser(idUser, parsed.data);
 
   if ("error" in result) {
@@ -40,8 +52,8 @@ export async function DELETE(
   { params }: { params: Promise<{ idUser: string }> }
 ) {
   const currentUserId = request.headers.get("x-user-id");
-  if (!currentUserId) {
-    return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  if (request.headers.get("x-user-role") !== "SUPER_ADMIN") {
+    return NextResponse.json({ error: "FORBIDDEN" }, { status: 403 });
   }
 
   const { idUser } = await params;

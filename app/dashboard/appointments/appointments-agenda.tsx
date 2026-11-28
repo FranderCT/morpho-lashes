@@ -1,27 +1,10 @@
 "use client";
 
-import {
-  CalendarDays,
-  CheckCircle2,
-  MoreHorizontal,
-  RotateCcw,
-  Trash2,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuGroup,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
+import { CalendarDays, CheckCircle2, Mail, Phone, RotateCcw, Trash2 } from "lucide-react";
+import { RowActions, type RowAction } from "@/components/row-actions";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  dayFormatter,
-  shortDateFormatter,
-  timeFormatter,
-} from "@/lib/format-date";
+import { shortDateFormatter, timeFormatter } from "@/lib/format-date";
+import { cn } from "@/lib/utils";
 import { addDays, type AppointmentSlot } from "./types";
 
 type AppointmentsAgendaProps = {
@@ -33,11 +16,9 @@ type AppointmentsAgendaProps = {
   onConfirm: (slot: AppointmentSlot) => void;
 };
 
-type DayGroup = {
-  key: string;
-  date: Date;
-  slots: AppointmentSlot[];
-};
+type DayGroup = { key: string; date: Date; slots: AppointmentSlot[] };
+
+const WEEKDAY_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 function toDayKey(date: Date): string {
   const year = date.getFullYear();
@@ -51,37 +32,29 @@ function buildWeekAgenda(weekStart: Date, slots: AppointmentSlot[]): DayGroup[] 
     const date = addDays(weekStart, index);
     return { key: toDayKey(date), date, slots: [] };
   });
-
   const byKey = new Map(days.map((day) => [day.key, day]));
-
-  for (const slot of slots) {
-    const day = byKey.get(toDayKey(new Date(slot.startAt)));
-    if (day) day.slots.push(slot);
-  }
-
+  for (const slot of slots) byKey.get(toDayKey(new Date(slot.startAt)))?.slots.push(slot);
   for (const day of days) {
-    day.slots.sort(
-      (a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime()
-    );
+    day.slots.sort((a, b) => new Date(a.startAt).getTime() - new Date(b.startAt).getTime());
   }
-
   return days;
 }
 
-const STATUS_STYLES = {
+/** Estado: tarjeta + punto de color + etiqueta (estilo Google, como «● Activa»). */
+export const STATUS_STYLES = {
   AVAILABLE: {
-    card: "bg-teal-50",
-    badge: "bg-teal-700",
+    card: "border-dashed bg-card",
+    dot: "bg-muted-foreground/50",
     label: "Libre",
   },
   BOOKED: {
-    card: "bg-[#a9835a]/12",
-    badge: "bg-[#a9835a]",
+    card: "border-primary/25 bg-primary/[0.05]",
+    dot: "bg-primary",
     label: "Reservada",
   },
   CONFIRMED: {
-    card: "bg-emerald-50",
-    badge: "bg-emerald-600",
+    card: "border-emerald-600/25 bg-emerald-50 dark:bg-emerald-500/10",
+    dot: "bg-emerald-600",
     label: "Confirmada",
   },
 } as const;
@@ -100,86 +73,62 @@ function AgendaSlotCard({
   const hasCustomer = slot.status === "BOOKED" || slot.status === "CONFIRMED";
   const styles = STATUS_STYLES[slot.status];
 
+  const actions: RowAction[] = [];
+  if (slot.status === "BOOKED") actions.push({ label: "Confirmar cita", icon: CheckCircle2, onClick: () => onConfirm(slot) });
+  if (hasCustomer) actions.push({ label: "Liberar reserva", icon: RotateCcw, onClick: () => onRelease(slot) });
+  actions.push({ label: "Eliminar", icon: Trash2, destructive: true, onClick: () => onDelete(slot) });
+
   return (
     <div
-      className={`flex min-w-[11rem] flex-1 flex-col gap-2 rounded-xl px-3.5 py-3 sm:max-w-[15rem] sm:flex-none ${styles.card}`}
+      className={cn(
+        "flex min-w-[13rem] flex-1 flex-col gap-2 rounded-xl border py-3 pr-1.5 pl-4 sm:max-w-[16rem] sm:flex-none",
+        styles.card,
+      )}
     >
-      <div className="flex items-start justify-between gap-2">
-        <span className="text-sm font-semibold tabular-nums tracking-tight text-foreground">
-          {timeFormatter.format(new Date(slot.startAt))}
-        </span>
-        <DropdownMenu>
-          <DropdownMenuTrigger
-            render={
-              <Button
-                type="button"
-                variant="ghost"
-                size="icon"
-                className="size-7 shrink-0 text-muted-foreground hover:bg-black/5"
-                aria-label="Acciones del horario"
-              />
-            }
-          >
-            <MoreHorizontal className="size-4" />
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end" className="w-44">
-            <DropdownMenuGroup>
-              {slot.status === "BOOKED" ? (
-                <DropdownMenuItem onClick={() => onConfirm(slot)}>
-                  <CheckCircle2 className="size-4" />
-                  Confirmar cita
-                </DropdownMenuItem>
-              ) : null}
-              {hasCustomer ? (
-                <DropdownMenuItem onClick={() => onRelease(slot)}>
-                  <RotateCcw className="size-4" />
-                  Liberar reserva
-                </DropdownMenuItem>
-              ) : null}
-              <DropdownMenuItem
-                variant="destructive"
-                onClick={() => onDelete(slot)}
-              >
-                <Trash2 className="size-4" />
-                Eliminar
-              </DropdownMenuItem>
-            </DropdownMenuGroup>
-          </DropdownMenuContent>
-        </DropdownMenu>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex flex-col gap-0.5">
+          <span className="text-base font-medium tabular-nums">{timeFormatter.format(new Date(slot.startAt))}</span>
+          <span className="inline-flex items-center gap-1.5 text-xs text-muted-foreground">
+            <span aria-hidden className={cn("size-2 rounded-full", styles.dot)} />
+            {styles.label}
+          </span>
+        </div>
+        <RowActions actions={actions} variant="kebab" />
       </div>
 
-      <Badge className={`w-fit border-transparent text-white ${styles.badge}`}>
-        {styles.label}
-      </Badge>
-
       {hasCustomer ? (
-        <div className="min-w-0 text-sm">
-          <p className="truncate font-medium text-foreground">
-            {slot.customerName}
-          </p>
-          {slot.service ? (
-            <p className="truncate text-xs text-foreground/80">
-              {slot.service.name}
-            </p>
-          ) : null}
-          {slot.customerEmail ? (
-            <p className="truncate text-xs text-[#8a6a45]">
-              {slot.customerEmail}
-            </p>
-          ) : null}
-          {slot.customerPhone ? (
-            <p className="truncate text-xs text-[#8a6a45]">
-              {slot.customerPhone}
-            </p>
-          ) : null}
+        <div className="flex min-w-0 flex-col gap-1 border-t border-foreground/5 pt-2 pr-2.5 text-sm">
+          <p className="truncate font-medium">{slot.customerName}</p>
+          {slot.service && <p className="truncate text-xs text-muted-foreground">{slot.service.name}</p>}
+          {slot.customerPhone && (
+            <a
+              href={`https://wa.me/${slot.customerPhone.replace(/\D/g, "")}`}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-w-0 items-center gap-1.5 text-xs text-primary hover:underline"
+            >
+              <Phone className="size-3 shrink-0" />
+              <span className="truncate">{slot.customerPhone}</span>
+            </a>
+          )}
+          {slot.customerEmail && (
+            <a
+              href={`mailto:${slot.customerEmail}`}
+              className="inline-flex min-w-0 items-center gap-1.5 text-xs text-primary hover:underline"
+            >
+              <Mail className="size-3 shrink-0" />
+              <span className="truncate">{slot.customerEmail}</span>
+            </a>
+          )}
         </div>
       ) : (
-        <p className="text-xs text-teal-800/70">Disponible para reservar</p>
+        <p className="pr-2.5 text-xs text-muted-foreground">Disponible para reservar</p>
       )}
     </div>
   );
 }
 
+/** Agenda semanal en tarjeta con borde: un renglón por día, estilo calendario de Google. */
 export function AppointmentsAgenda({
   weekStart,
   slots,
@@ -190,19 +139,16 @@ export function AppointmentsAgenda({
 }: AppointmentsAgendaProps) {
   if (isLoading) {
     return (
-      <div className="flex flex-col divide-y">
+      <div className="divide-y">
         {Array.from({ length: 4 }).map((_, index) => (
-          <div
-            key={`agenda-skeleton-${index}`}
-            className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start"
-          >
-            <div className="w-28 shrink-0 space-y-1.5">
-              <Skeleton className="h-4 w-20" />
-              <Skeleton className="h-3 w-16" />
+          <div key={index} className="flex items-start gap-6 px-6 py-5">
+            <div className="flex w-14 flex-col items-center gap-1.5">
+              <Skeleton className="h-3 w-8" />
+              <Skeleton className="size-10 rounded-full" />
             </div>
             <div className="flex flex-1 flex-wrap gap-2">
-              <Skeleton className="h-24 w-40 rounded-xl" />
-              <Skeleton className="h-24 w-40 rounded-xl" />
+              <Skeleton className="h-20 w-52 rounded-xl" />
+              <Skeleton className="h-20 w-52 rounded-xl" />
             </div>
           </div>
         ))}
@@ -210,62 +156,68 @@ export function AppointmentsAgenda({
     );
   }
 
-  const days = buildWeekAgenda(weekStart, slots);
-  const hasAnySlot = slots.length > 0;
-
-  if (!hasAnySlot) {
+  if (slots.length === 0) {
     return (
       <div className="flex flex-col items-center gap-3 py-16">
         <div className="flex size-14 items-center justify-center rounded-full bg-muted">
-          <CalendarDays className="size-7 text-muted-foreground/30" />
+          <CalendarDays className="size-7 text-muted-foreground/40" />
         </div>
         <p className="text-sm font-medium">No hay horarios en esta semana</p>
-        <p className="text-xs text-muted-foreground">
-          Usa &ldquo;Nuevo horario&rdquo; o navega a otra semana
-        </p>
+        <p className="text-xs text-muted-foreground">Usa «Nuevo horario» o navega a otra semana</p>
       </div>
     );
   }
 
-  return (
-    <div className="flex flex-col divide-y">
-      {days.map((day) => (
-        <section
-          key={day.key}
-          className="flex flex-col gap-3 px-4 py-4 sm:flex-row sm:items-start sm:gap-6"
-        >
-          <header className="w-28 shrink-0 pt-0.5">
-            <p className="text-sm font-semibold capitalize text-foreground">
-              {dayFormatter.format(day.date)}
-            </p>
-            <p className="text-xs text-muted-foreground">
-              {shortDateFormatter.format(day.date)}
-            </p>
-            {day.slots.length > 0 ? (
-              <p className="mt-1 text-[11px] text-muted-foreground">
-                {day.slots.length} horario
-                {day.slots.length === 1 ? "" : "s"}
-              </p>
-            ) : null}
-          </header>
+  const todayKey = toDayKey(new Date());
 
-          {day.slots.length === 0 ? (
-            <p className="py-2 text-sm text-muted-foreground/70">Sin horarios</p>
-          ) : (
-            <div className="flex flex-1 flex-wrap gap-2">
-              {day.slots.map((slot) => (
-                <AgendaSlotCard
-                  key={slot.idSlot}
-                  slot={slot}
-                  onDelete={onDelete}
-                  onRelease={onRelease}
-                  onConfirm={onConfirm}
-                />
-              ))}
-            </div>
-          )}
-        </section>
-      ))}
+  return (
+    <div className="divide-y">
+      {buildWeekAgenda(weekStart, slots).map((day, index) => {
+        const isToday = day.key === todayKey;
+        const isPast = day.key < todayKey;
+        return (
+          <section
+            key={day.key}
+            aria-label={shortDateFormatter.format(day.date)}
+            className={cn("flex items-start gap-4 px-4 py-4 sm:gap-6 sm:px-6", isPast && "bg-muted/30")}
+          >
+            <header className="flex w-12 shrink-0 flex-col items-center gap-1 sm:w-14">
+              <span
+                className={cn(
+                  "text-[11px] font-medium tracking-wide uppercase",
+                  isToday ? "text-primary" : "text-muted-foreground",
+                )}
+              >
+                {WEEKDAY_SHORT[index]}
+              </span>
+              <span
+                className={cn(
+                  "flex size-10 items-center justify-center rounded-full text-xl tabular-nums",
+                  isToday ? "bg-primary text-primary-foreground" : isPast ? "text-muted-foreground" : "text-foreground",
+                )}
+              >
+                {day.date.getDate()}
+              </span>
+            </header>
+
+            {day.slots.length === 0 ? (
+              <p className="pt-6 text-sm text-muted-foreground/70">Sin horarios</p>
+            ) : (
+              <div className="flex flex-1 flex-wrap items-start gap-2 pt-1">
+                {day.slots.map((slot) => (
+                  <AgendaSlotCard
+                    key={slot.idSlot}
+                    slot={slot}
+                    onDelete={onDelete}
+                    onRelease={onRelease}
+                    onConfirm={onConfirm}
+                  />
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

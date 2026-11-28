@@ -52,3 +52,12 @@ export async function readServiceResponse<T>(
 
   return body as T;
 }
+
+export async function fetchServices(): Promise<Service[]> {
+  const response = await fetch("/api/services");
+  const data = await readServiceResponse<{ services: Service[] }>(
+    response,
+    "No se pudieron cargar los servicios."
+  );
+  return data.services;
+}

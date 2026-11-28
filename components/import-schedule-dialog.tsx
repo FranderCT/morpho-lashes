@@ -2,27 +2,13 @@
 
 import { useMemo, useReducer, useRef } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  AlertTriangle,
-  ChevronLeft,
-  ChevronRight,
-  ImageUp,
-  X,
-} from "lucide-react";
-import { Badge } from "@/components/ui/badge";
+import { AlertTriangle, ChevronLeft, ChevronRight, ImageUp, X } from "lucide-react";
+import { FormDialogContent } from "@/components/form-dialog";
+import { FormAlert } from "@/components/outlined-fields";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import { Field, FieldLabel } from "@/components/ui/field";
+import { Dialog, DialogTrigger } from "@/components/ui/dialog";
 import { Spinner } from "@/components/ui/spinner";
+import { cn } from "@/lib/utils";
 import {
   formatWeekRange,
   longDateFormatter,
@@ -34,7 +20,7 @@ import {
   type RawScheduleItem,
 } from "@/lib/schedule-week";
 
-const WEEKDAY_SHORT = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"] as const;
+const WEEKDAY_SHORT = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"] as const;
 
 function toDateInputValue(date: Date): string {
   const year = date.getFullYear();
@@ -87,7 +73,8 @@ type DialogAction =
   | { type: "analyze-start" }
   | { type: "analyze-success"; items: RawScheduleItem[] }
   | { type: "analyze-error"; message: string }
-  | { type: "exclude"; index: number };
+  | { type: "exclude"; index: number }
+  | { type: "reset-image" };
 
 function initialDialogState(): DialogState {
   return {
@@ -128,6 +115,8 @@ function dialogReducer(state: DialogState, action: DialogAction): DialogState {
         isAnalyzing: false,
         error: action.message,
       };
+    case "reset-image":
+      return { ...state, rawItems: null, excluded: new Set(), error: null, isAnalyzing: false };
     case "exclude":
       return {
         ...state,
@@ -234,26 +223,47 @@ export function ImportScheduleDialog() {
     void analyzeFile(file);
   }
 
+  const itemDayKeys = new Set(visibleItems.map((item) => toDateInputValue(new Date(item.startAt))));
+
   return (
     <Dialog open={state.open} onOpenChange={handleOpenChange}>
-      <DialogTrigger render={<Button variant="outline" />}>
+      <DialogTrigger render={<Button variant="outline" className="h-10 rounded-full px-5" />}>
         <ImageUp className="size-4" />
         Importar desde foto
       </DialogTrigger>
-      <DialogContent className="gap-6 p-6 sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Importar horarios desde una foto</DialogTitle>
-          <DialogDescription>
-            Sube la captura de tu historia de &ldquo;Citas disponibles&rdquo;.
-            La IA lee los días y horas; elige la semana y revisa que todo esté
-            correcto antes de confirmar.
-          </DialogDescription>
-        </DialogHeader>
-
-        {!state.rawItems && (
-          <div className="flex flex-col gap-3">
-            <Field>
-              <FieldLabel htmlFor="schedule-image">Imagen del horario</FieldLabel>
+      <FormDialogContent
+        formId="import-schedule-form"
+        title="Importar horarios desde una foto"
+        description="Sube la captura de tu historia de «Citas disponibles». La IA lee los días y horas; revisa que todo esté bien antes de importar."
+        submitLabel={visibleItems.length > 0 ? `Importar ${visibleItems.length} horario${visibleItems.length === 1 ? "" : "s"}` : undefined}
+        pendingLabel="Importando…"
+        isPending={importMutation.isPending}
+        error={importMutation.error?.message}
+        onCancel={() => handleOpenChange(false)}
+        onSubmit={
+          visibleItems.length > 0
+            ? () => importMutation.mutate(visibleItems.map((item) => item.startAt))
+            : undefined
+        }
+      >
+        {!state.rawItems ? (
+          <div className="flex flex-col gap-4">
+            <label
+              htmlFor="schedule-image"
+              className={cn(
+                "flex cursor-pointer flex-col items-center gap-3 rounded-xl border-2 border-dashed px-6 py-10 text-center transition-colors hover:border-primary hover:bg-primary/[0.04]",
+                state.isAnalyzing && "pointer-events-none opacity-70",
+              )}
+            >
+              <span className="flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+                {state.isAnalyzing ? <Spinner className="size-5" /> : <ImageUp className="size-5" />}
+              </span>
+              <span className="flex flex-col gap-1">
+                <span className="text-[15px] font-medium">
+                  {state.isAnalyzing ? "Leyendo la imagen…" : "Elige la captura del horario"}
+                </span>
+                <span className="text-[13px] text-muted-foreground">PNG, JPG, WEBP o GIF</span>
+              </span>
               <input
                 id="schedule-image"
                 ref={fileInputRef}
@@ -261,117 +271,101 @@ export function ImportScheduleDialog() {
                 accept="image/png,image/jpeg,image/webp,image/gif"
                 onChange={handleFileChange}
                 disabled={state.isAnalyzing}
-                aria-label="Subir imagen del horario"
-                className="text-sm file:mr-3 file:rounded-md file:border file:bg-background file:px-3 file:py-1.5 file:text-sm file:font-medium"
+                className="sr-only"
               />
-            </Field>
-            {state.isAnalyzing && (
-              <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Spinner />
-                Leyendo la imagen…
-              </div>
-            )}
-            {state.error && (
-              <p className="text-sm text-destructive">{state.error}</p>
-            )}
+            </label>
+            {state.error && <FormAlert message={state.error} />}
           </div>
-        )}
-
-        {state.rawItems && (
-          <div className="flex flex-col gap-4">
-            <Field>
-              <FieldLabel>Semana a importar</FieldLabel>
-              <div className="flex flex-col gap-3">
-                <div className="flex items-center justify-between gap-3">
-                  <div className="flex items-center gap-1">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      aria-label="Semana anterior"
-                      onClick={() =>
-                        dispatch({
-                          type: "set-week-start",
-                          weekStart: shiftWeekStart(state.weekStart, -7),
-                        })
-                      }
-                    >
-                      <ChevronLeft className="size-4" />
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() =>
-                        dispatch({
-                          type: "set-week-start",
-                          weekStart: toDateInputValue(
-                            getMondayOfWeek(new Date())
-                          ),
-                        })
-                      }
-                    >
-                      Esta semana
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      size="icon"
-                      aria-label="Semana siguiente"
-                      onClick={() =>
-                        dispatch({
-                          type: "set-week-start",
-                          weekStart: shiftWeekStart(state.weekStart, 7),
-                        })
-                      }
-                    >
-                      <ChevronRight className="size-4" />
-                    </Button>
-                  </div>
-                  <span className="text-sm font-medium capitalize tabular-nums">
-                    {formatWeekRange(parseDateInputValue(state.weekStart))}
-                  </span>
-                </div>
-
-                <div
-                  className="grid grid-cols-7 gap-1.5"
-                  aria-hidden="true"
+        ) : (
+          <div className="flex flex-col gap-5">
+            <div className="flex flex-col gap-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-sm font-medium">Semana a importar</p>
+                <button
+                  type="button"
+                  className="text-[13px] font-medium text-primary hover:underline"
+                  onClick={() => {
+                    if (fileInputRef.current) fileInputRef.current.value = "";
+                    dispatch({ type: "reset-image" });
+                  }}
                 >
-                  {weekDaysFromMonday(state.weekStart).map((day, index) => (
+                  Usar otra imagen
+                </button>
+              </div>
+              <div className="flex items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-9 rounded-full px-4"
+                  onClick={() =>
+                    dispatch({ type: "set-week-start", weekStart: toDateInputValue(getMondayOfWeek(new Date())) })
+                  }
+                >
+                  Esta semana
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full"
+                  aria-label="Semana anterior"
+                  onClick={() =>
+                    dispatch({ type: "set-week-start", weekStart: shiftWeekStart(state.weekStart, -7) })
+                  }
+                >
+                  <ChevronLeft className="size-5" />
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full"
+                  aria-label="Semana siguiente"
+                  onClick={() =>
+                    dispatch({ type: "set-week-start", weekStart: shiftWeekStart(state.weekStart, 7) })
+                  }
+                >
+                  <ChevronRight className="size-5" />
+                </Button>
+                <span className="text-[15px] capitalize tabular-nums">
+                  {formatWeekRange(parseDateInputValue(state.weekStart))}
+                </span>
+              </div>
+              <div className="grid grid-cols-7 gap-1.5" aria-hidden="true">
+                {weekDaysFromMonday(state.weekStart).map((day, index) => {
+                  const hasItems = itemDayKeys.has(toDateInputValue(day));
+                  return (
                     <div
                       key={toDateInputValue(day)}
-                      className="flex flex-col items-center gap-0.5 rounded-md border border-border/70 bg-muted/40 py-2 text-xs"
+                      className={cn(
+                        "flex flex-col items-center gap-1 rounded-xl py-2 text-xs",
+                        hasItems ? "bg-primary/10 text-primary" : "bg-muted/70 text-muted-foreground",
+                      )}
                     >
-                      <span className="font-medium text-muted-foreground">
-                        {WEEKDAY_SHORT[index]}
-                      </span>
-                      <span className="tabular-nums text-foreground">
+                      <span className="font-medium">{WEEKDAY_SHORT[index]}</span>
+                      <span className={cn("text-sm tabular-nums", hasItems ? "font-medium" : "text-foreground")}>
                         {day.getDate()}
                       </span>
                     </div>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-            </Field>
+            </div>
 
             {visibleItems.length === 0 ? (
-              <p className="text-sm text-muted-foreground">
+              <p className="rounded-xl bg-muted/50 px-4 py-6 text-center text-sm text-muted-foreground">
                 No queda ningún horario para importar.
               </p>
             ) : (
-              <div className="flex max-h-72 flex-col gap-2 overflow-y-auto">
+              <div className="max-h-72 divide-y overflow-y-auto rounded-xl border">
                 {visibleItems.map((item) => {
                   const date = new Date(item.startAt);
                   return (
-                    <div
-                      key={item.index}
-                      className="flex items-center justify-between gap-3 rounded-md border px-3 py-2"
-                    >
-                      <div className="flex flex-col gap-0.5">
-                        <span className="text-sm font-medium capitalize">
+                    <div key={item.index} className="flex items-center justify-between gap-3 py-2.5 pr-2 pl-4">
+                      <div className="flex min-w-0 flex-col gap-0.5">
+                        <span className="text-sm capitalize">
                           {longDateFormatter.format(date)}{" "}
-                          <span className="font-normal text-muted-foreground">
-                            · {timeFormatter.format(date)}
-                          </span>
+                          <span className="font-medium tabular-nums">· {timeFormatter.format(date)}</span>
                         </span>
                         {item.isPast && (
                           <span className="flex items-center gap-1 text-xs text-amber-600">
@@ -384,11 +378,9 @@ export function ImportScheduleDialog() {
                         type="button"
                         variant="ghost"
                         size="icon"
-                        className="size-7"
+                        className="shrink-0 rounded-full text-muted-foreground"
                         aria-label="Quitar horario"
-                        onClick={() =>
-                          dispatch({ type: "exclude", index: item.index })
-                        }
+                        onClick={() => dispatch({ type: "exclude", index: item.index })}
                       >
                         <X className="size-4" />
                       </Button>
@@ -397,32 +389,9 @@ export function ImportScheduleDialog() {
                 })}
               </div>
             )}
-            <Badge variant="secondary" className="w-fit">
-              {visibleItems.length} horario(s) para importar
-            </Badge>
           </div>
         )}
-
-        <DialogFooter>
-          <DialogClose render={<Button type="button" variant="outline" />}>
-            Cancelar
-          </DialogClose>
-          {visibleItems.length > 0 && (
-            <Button
-              type="button"
-              disabled={importMutation.isPending}
-              onClick={() =>
-                importMutation.mutate(visibleItems.map((item) => item.startAt))
-              }
-            >
-              {importMutation.isPending ? (
-                <Spinner data-icon="inline-start" />
-              ) : null}
-              Confirmar e importar
-            </Button>
-          )}
-        </DialogFooter>
-      </DialogContent>
+      </FormDialogContent>
     </Dialog>
   );
 }

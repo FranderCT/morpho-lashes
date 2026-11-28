@@ -1,19 +1,19 @@
 "use client";
 
-import { cn } from "@/lib/utils";
+import { OutlinedSelectField } from "@/components/outlined-fields";
 import type { AppointmentDateTimeValue } from "@/lib/appointment-datetime";
-import { Field, FieldLabel } from "@/components/ui/field";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
-const HOURS = Array.from({ length: 12 }, (_, index) => String(index + 1));
-const MINUTES = ["00", "15", "30", "45"];
-const DAY_LABELS = ["LUN", "MAR", "MIÉ", "JUE", "VIE", "SÁB", "DOM"];
+const HOURS = Array.from({ length: 12 }, (_, index) => {
+  const value = String(index + 1);
+  return { value, label: value };
+});
+const MINUTES = ["00", "15", "30", "45"].map((value) => ({ value, label: value }));
+const PERIODS = [
+  { value: "AM", label: "a. m." },
+  { value: "PM", label: "p. m." },
+];
+const DAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 function addDays(date: Date, days: number): Date {
   const next = new Date(date);
@@ -35,6 +35,7 @@ type AppointmentDateTimeFieldsProps = {
   disabled?: boolean;
 };
 
+/** Día de la semana (fichas tipo calendario) + hora con selects outlined. */
 export function AppointmentDateTimeFields({
   weekStart,
   value,
@@ -45,89 +46,77 @@ export function AppointmentDateTimeFields({
     onChange({ ...value, ...patch });
   }
 
+  const today = toDateInputValue(new Date());
   const weekDays = Array.from({ length: 7 }, (_, index) => addDays(weekStart, index));
 
   return (
-    <div className="flex flex-col gap-5">
-      <Field>
-        <FieldLabel>Día</FieldLabel>
-        <div className="grid grid-cols-7 gap-1.5">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-3">
+        <p id="slot-day-label" className="text-sm font-medium">
+          Día
+        </p>
+        <div role="radiogroup" aria-labelledby="slot-day-label" className="grid grid-cols-7 gap-1.5">
           {weekDays.map((day, index) => {
             const dateValue = toDateInputValue(day);
             const selected = value.date === dateValue;
+            const isPast = dateValue < today;
             return (
               <button
                 key={dateValue}
                 type="button"
+                role="radio"
+                aria-checked={selected}
                 disabled={disabled}
                 onClick={() => update({ date: dateValue })}
                 className={cn(
-                  "flex flex-col items-center gap-0.5 rounded-md border py-2 text-xs transition-colors",
+                  "flex flex-col items-center gap-1 rounded-xl py-2.5 text-xs transition-colors",
                   selected
-                    ? "border-primary bg-primary text-primary-foreground"
-                    : "border-input bg-background hover:bg-muted",
-                  disabled && "pointer-events-none opacity-50"
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-muted/70 text-foreground hover:bg-primary/10 hover:text-primary",
+                  isPast && !selected && "text-muted-foreground",
+                  disabled && "pointer-events-none opacity-50",
                 )}
               >
-                <span className="font-medium">{DAY_LABELS[index]}</span>
-                <span className="tabular-nums">{day.getDate()}</span>
+                <span className={cn("font-medium", !selected && "text-muted-foreground")}>{DAY_LABELS[index]}</span>
+                <span
+                  className={cn(
+                    "flex size-7 items-center justify-center rounded-full text-sm font-medium tabular-nums",
+                    dateValue === today && !selected && "bg-primary/10 text-primary",
+                  )}
+                >
+                  {day.getDate()}
+                </span>
               </button>
             );
           })}
         </div>
-      </Field>
+      </div>
 
-      <Field>
-        <FieldLabel>Hora</FieldLabel>
-        <div className="flex h-10 items-center gap-1.5 rounded-md border border-input bg-background px-2.5">
-          <Select
-            value={value.hour}
-            onValueChange={(hour) => hour && update({ hour })}
-            disabled={disabled}
-          >
-            <SelectTrigger className="h-8 flex-1 border-0 bg-transparent px-1 tabular-nums shadow-none focus-visible:ring-0">
-              <SelectValue placeholder="HH" />
-            </SelectTrigger>
-            <SelectContent>
-              {HOURS.map((hour) => (
-                <SelectItem key={hour} value={hour}>
-                  {hour}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <span className="text-muted-foreground">:</span>
-          <Select
-            value={value.minute}
-            onValueChange={(minute) => minute && update({ minute })}
-            disabled={disabled}
-          >
-            <SelectTrigger className="h-8 flex-1 border-0 bg-transparent px-1 tabular-nums shadow-none focus-visible:ring-0">
-              <SelectValue placeholder="MM" />
-            </SelectTrigger>
-            <SelectContent>
-              {MINUTES.map((minute) => (
-                <SelectItem key={minute} value={minute}>
-                  {minute}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-          <Select
-            value={value.period}
-            onValueChange={(period) => period && update({ period })}
-            disabled={disabled}
-          >
-            <SelectTrigger className="h-8 flex-1 border-0 bg-transparent px-1 shadow-none focus-visible:ring-0">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="AM">AM</SelectItem>
-              <SelectItem value="PM">PM</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </Field>
+      <div className="grid grid-cols-3 gap-3">
+        <OutlinedSelectField
+          label="Hora"
+          required
+          value={value.hour}
+          onChange={(hour) => update({ hour })}
+          options={HOURS}
+          disabled={disabled}
+        />
+        <OutlinedSelectField
+          label="Minutos"
+          required
+          value={value.minute}
+          onChange={(minute) => update({ minute })}
+          options={MINUTES}
+          disabled={disabled}
+        />
+        <OutlinedSelectField
+          label="Período"
+          value={value.period}
+          onChange={(period) => update({ period: period as AppointmentDateTimeValue["period"] })}
+          options={PERIODS}
+          disabled={disabled}
+        />
+      </div>
     </div>
   );
 }

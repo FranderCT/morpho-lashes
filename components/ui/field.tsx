@@ -1,6 +1,8 @@
+"use client"
+
 import { useMemo } from "react"
 import { cva, type VariantProps } from "class-variance-authority"
-import { cn } from "cn"
+import { cn } from "@/lib/utils"
 
 import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
@@ -98,8 +100,10 @@ function FieldContent({ className, ...props }: React.ComponentProps<"div">) {
 
 function FieldLabel({
   className,
+  required,
+  children,
   ...props
-}: React.ComponentProps<typeof Label>) {
+}: React.ComponentProps<typeof Label> & { required?: boolean }) {
   return (
     <Label
       data-slot="field-label"
@@ -109,7 +113,14 @@ function FieldLabel({
         className
       )}
       {...props}
-    />
+    >
+      {children}
+      {required && (
+        <span className="font-medium text-destructive" aria-hidden="true">
+          *
+        </span>
+      )}
+    </Label>
   )
 }
 
@@ -177,7 +188,7 @@ function FieldError({
   errors,
   ...props
 }: React.ComponentProps<"div"> & {
-  errors?: Array<{ message?: string } | undefined>
+  errors?: Array<{ message?: string } | string | undefined>
 }) {
   const content = useMemo(() => {
     if (children) {
@@ -188,8 +199,10 @@ function FieldError({
       return null
     }
 
+    // TanStack Form entrega los errores como texto; otras fuentes, como { message }.
+    const normalized = errors.map((error) => (typeof error === "string" ? { message: error } : error))
     const uniqueErrors = [
-      ...new Map(errors.map((error) => [error?.message, error])).values(),
+      ...new Map(normalized.map((error) => [error?.message, error])).values(),
     ]
 
     if (uniqueErrors?.length == 1) {

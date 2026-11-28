@@ -1,68 +1,43 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Spinner } from "@/components/ui/spinner";
+import { ConfirmDialog } from "@/components/confirm-dialog";
 import { longDateFormatter, timeFormatter } from "@/lib/format-date";
 import type { AppointmentSlot } from "./types";
 
 type DeleteSlotDialogProps = {
   slot: AppointmentSlot | null;
   isPending: boolean;
+  error?: string | null;
   onClose: () => void;
   onConfirm: (idSlot: string) => void;
 };
 
-export function DeleteSlotDialog({
-  slot,
-  isPending,
-  onClose,
-  onConfirm,
-}: DeleteSlotDialogProps) {
+export function DeleteSlotDialog({ slot, isPending, error, onClose, onConfirm }: DeleteSlotDialogProps) {
+  const hasCustomer = slot?.status === "BOOKED" || slot?.status === "CONFIRMED";
   return (
-    <Dialog open={!!slot} onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Eliminar horario</DialogTitle>
-          <DialogDescription>
-            {slot && (
+    <ConfirmDialog
+      open={!!slot}
+      title="¿Eliminar horario?"
+      description={
+        slot && (
+          <>
+            Se eliminará el horario del <strong>{longDateFormatter.format(new Date(slot.startAt))}</strong> a las{" "}
+            <strong className="whitespace-nowrap">{timeFormatter.format(new Date(slot.startAt))}</strong>
+            {hasCustomer && (
               <>
-                Vas a eliminar el horario del{" "}
-                {longDateFormatter.format(new Date(slot.startAt))} a las{" "}
-                {timeFormatter.format(new Date(slot.startAt))}.
-                {slot.status === "BOOKED" &&
-                  " Esta cita ya está reservada por una clienta."}
+                {" "}
+                Ya está reservado por <strong>{slot.customerName}</strong>; avísale antes.
               </>
             )}
-          </DialogDescription>
-        </DialogHeader>
-        <DialogFooter>
-          <DialogClose
-            render={
-              <Button type="button" variant="outline" onClick={onClose} />
-            }
-          >
-            Cancelar
-          </DialogClose>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={isPending}
-            onClick={() => slot && onConfirm(slot.idSlot)}
-          >
-            {isPending ? <Spinner data-icon="inline-start" /> : null}
-            Eliminar
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+          </>
+        )
+      }
+      confirmLabel="Eliminar"
+      pendingLabel="Eliminando…"
+      pending={isPending}
+      error={error}
+      onClose={onClose}
+      onConfirm={() => slot && onConfirm(slot.idSlot)}
+    />
   );
 }

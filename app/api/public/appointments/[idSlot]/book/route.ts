@@ -1,11 +1,18 @@
 import { NextRequest, NextResponse } from "next/server";
 import { bookSlotSchema } from "@/app/api/public/appointments/schema";
 import { bookSlot } from "@/app/api/public/appointments/repository";
+import { getUserById, updateUserPhone } from "@/app/api/users/service";
 
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ idSlot: string }> }
 ) {
+  const idUser = request.headers.get("x-user-id");
+  const customer = idUser ? await getUserById(idUser) : null;
+  if (!customer) {
+    return NextResponse.json({ error: "UNAUTHORIZED" }, { status: 401 });
+  }
+
   const [{ idSlot }, body] = await Promise.all([
     params,
     request.json().catch(() => null),
@@ -19,7 +26,7 @@ export async function POST(
     );
   }
 
-  const result = await bookSlot(idSlot, parsed.data);
+  const result = await bookSlot(idSlot, customer, parsed.data);
 
   if ("error" in result) {
     if (result.error === "SERVICE_UNAVAILABLE") {
@@ -29,6 +36,10 @@ export async function POST(
       );
     }
     return NextResponse.json({ error: "SLOT_UNAVAILABLE" }, { status: 409 });
+  }
+
+  if (customer.phone !== parsed.data.customerPhone) {
+    await updateUserPhone(customer.idUser, parsed.data.customerPhone);
   }
 
   return NextResponse.json({ ok: true });

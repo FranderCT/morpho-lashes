@@ -1,51 +1,41 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertCircle, Plus } from "lucide-react";
-import { DashboardBreadcrumb } from "@/components/dashboard-breadcrumb";
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Plus, SearchX } from "lucide-react";
+import { ListCard } from "@/components/list-card";
+import { PageHeader } from "@/components/page-header";
+import { SearchInput } from "@/components/search-input";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { cn } from "@/lib/utils";
 import { DeleteServiceDialog } from "./delete-service-dialog";
-import { saveService } from "./save-service";
-import { ServiceFormDialog } from "./service-form-dialog";
 import { ServicesTable } from "./services-table";
-import { readServiceResponse, type Service } from "./types";
-
-async function fetchServices(): Promise<Service[]> {
-  const response = await fetch("/api/services");
-  const data = await readServiceResponse<{ services: Service[] }>(
-    response,
-    "No se pudieron cargar los servicios."
-  );
-  return data.services;
-}
+import { fetchServices, readServiceResponse, type Service } from "./types";
 
 export default function ServicesPage() {
   const queryClient = useQueryClient();
-  const [formOpen, setFormOpen] = useState(false);
-  const [formKey, setFormKey] = useState(0);
-  const [editingService, setEditingService] = useState<Service | null>(null);
+  const router = useRouter();
   const [serviceToDelete, setServiceToDelete] = useState<Service | null>(null);
+  const [search, setSearch] = useState("");
 
   const {
     data: services = [],
     isLoading,
-    isError,
-    refetch,
+    error,
   } = useQuery({
     queryKey: ["services"],
     queryFn: fetchServices,
   });
 
-  const saveMutation = useMutation({
-    mutationFn: saveService,
-    onSuccess: () => {
-      handleFormOpenChange(false);
-      void queryClient.invalidateQueries({ queryKey: ["services"] });
-    },
-  });
+  const filteredServices = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return services;
+    return services.filter((service) =>
+      [service.name, service.description].some((v) => v.toLowerCase().includes(q))
+    );
+  }, [services, search]);
 
   const deleteMutation = useMutation({
     mutationFn: async (service: Service) => {
@@ -63,82 +53,49 @@ export default function ServicesPage() {
     },
   });
 
-  function openEditDialog(service: Service) {
-    saveMutation.reset();
-    setEditingService(service);
-    setFormKey((current) => current + 1);
-    setFormOpen(true);
-  }
-
-  function handleFormOpenChange(open: boolean) {
-    setFormOpen(open);
-    if (!open) {
-      setEditingService(null);
-      saveMutation.reset();
-    }
-  }
-
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6">
-      <DashboardBreadcrumb page="Servicios" />
-
-      <div className="flex flex-col items-start justify-between gap-4 sm:flex-row sm:items-center">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Servicios</h1>
-          <p className="mt-0.5 text-sm text-muted-foreground">
-            {isLoading
-              ? "Cargando servicios…"
-              : `${services.length} servicio${services.length === 1 ? "" : "s"}`}
-          </p>
-        </div>
-
-        <Button type="button" render={<Link href="/dashboard/services/new" />}>
-          <Plus data-icon="inline-start" />
-          Nuevo servicio
-        </Button>
-      </div>
-
-      {isError ? (
-        <Alert variant="destructive">
-          <AlertCircle />
-          <AlertTitle>No se pudieron cargar los servicios</AlertTitle>
-          <AlertDescription>
-            <p>Comprueba tu conexión y vuelve a intentarlo.</p>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void refetch()}
-            >
-              Reintentar
-            </Button>
-          </AlertDescription>
-        </Alert>
-      ) : (
-        <div className="overflow-hidden rounded-xl border bg-card shadow-sm">
-          <ServicesTable
-            services={services}
-            isLoading={isLoading}
-            onEdit={openEditDialog}
-            onDelete={(service) => {
-              deleteMutation.reset();
-              setServiceToDelete(service);
-            }}
-          />
-        </div>
-      )}
-
-      <ServiceFormDialog
-        key={formKey}
-        open={formOpen}
-        editingService={editingService}
-        isPending={saveMutation.isPending}
-        errorMessage={saveMutation.error?.message}
-        onOpenChange={handleFormOpenChange}
-        onSubmit={(values) =>
-          saveMutation.mutate({ service: editingService, values })
+    <div className="flex flex-col gap-4">
+      <PageHeader
+        crumb="Servicios"
+        title="Servicios"
+        size="md"
+        actions={
+          <Link
+            href="/dashboard/services/new"
+            className={cn(buttonVariants(), "h-10 rounded-full px-5 text-sm max-sm:col-span-2")}
+          >
+            <Plus /> Nuevo servicio
+          </Link>
         }
       />
+
+      <div className="mt-2 flex items-center gap-3">
+        <SearchInput
+          variant="soft"
+          className="min-w-0"
+          placeholder="Buscar servicios"
+          value={search}
+          onChange={setSearch}
+        />
+      </div>
+
+      <ListCard
+        outlined
+        isLoading={isLoading}
+        error={error}
+        isEmpty={!isLoading && filteredServices.length === 0}
+        emptyIcon={SearchX}
+        emptyTitle="No se encontraron servicios"
+      >
+        <ServicesTable
+          services={filteredServices}
+          onEdit={(service) => router.push(`/dashboard/services/${service.idService}/edit`)}
+          onDelete={(service) => {
+            deleteMutation.reset();
+            setServiceToDelete(service);
+          }}
+        />
+      </ListCard>
 
       <DeleteServiceDialog
         service={serviceToDelete}
