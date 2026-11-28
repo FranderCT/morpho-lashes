@@ -13,7 +13,7 @@ export function ContactSection() {
       value: SITE.instagram && `@${SITE.instagram}`,
       href: SITE.instagram ? `https://instagram.com/${SITE.instagram}` : undefined,
     },
-    { label: "Dirección", value: SITE.address },
+    { label: "Dirección", value: SITE.address, href: SITE.mapUrl || undefined },
     { label: "Horario", value: SITE.hours },
   ];
 

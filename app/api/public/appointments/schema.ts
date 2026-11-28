@@ -1,5 +1,6 @@
 import { z } from "zod";
-import { isValidPhoneNumber } from "react-phone-number-input";
+// libphonenumber-js y no react-phone-number-input: este último arrastra componentes de React y rompe el build en el servidor.
+import { isValidPhoneNumber } from "libphonenumber-js";
 
 /** El correo sale de la sesión (cuenta de Google), no del formulario. */
 export const bookSlotSchema = z.object({

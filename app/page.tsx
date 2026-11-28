@@ -2,12 +2,12 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { listActiveServices } from "@/app/api/services/repository";
 import { PRODUCT_NAME } from "@/components/brand-mark";
+import { AboutSection } from "@/components/landing/about-section";
 import { ContactSection } from "@/components/landing/contact-section";
 import { ServicesCarousel } from "@/components/landing/services-carousel";
 import { SiteHeader } from "@/components/landing/site-header";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { groupServicesByCategory } from "@/lib/format-service";
-import { SITE } from "@/lib/site";
 import { cn } from "@/lib/utils";
 
 /** Por ahora el estudio solo trabaja pestañas: estas categorías no se publican en la landing. */
@@ -65,12 +65,7 @@ export default async function Home() {
           <ServicesCarousel services={carouselServices} />
         </section>
 
-        <section id="sobre-nosotros" className="scroll-mt-32 border-t py-16 md:scroll-mt-24 md:py-24">
-          <h2 className="text-4xl tracking-tight sm:text-5xl">Sobre nosotros</h2>
-          <p className="mt-6 max-w-2xl text-lg whitespace-pre-line">
-            {SITE.about || "[Texto sobre el estudio pendiente]"}
-          </p>
-        </section>
+        <AboutSection />
 
         <ContactSection />
       </main>

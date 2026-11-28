@@ -41,6 +41,9 @@ importers:
       jose:
         specifier: ^6.2.12
         version: 6.2.12
+      libphonenumber-js:
+        specifier: 1.13.12
+        version: 1.13.12
       lucide-react:
         specifier: ^1.41.0
         version: 1.41.0(react@19.2.8)
