@@ -56,7 +56,7 @@ export default async function Home() {
           </div>
         </section>
 
-        <section id="servicios" className="scroll-mt-24 border-t py-16 md:py-24">
+        <section id="servicios" className="scroll-mt-28 border-t py-16 md:py-24">
           <ServicesCarousel services={carouselServices} />
         </section>
 

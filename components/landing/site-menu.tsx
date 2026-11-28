@@ -1,12 +1,19 @@
 "use client";
 
-import { Menu } from "lucide-react";
+import { Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+} from "@/components/ui/sheet";
 
-const ITEM = "flex min-h-12 items-center rounded-xl px-4 text-lg hover:bg-muted";
+const ITEM = "flex min-h-14 items-center rounded-xl px-4 text-2xl hover:bg-muted";
 
 /** Menú hamburguesa de la landing en móvil: las opciones secundarias a «Agendar cita». */
 export function SiteMenu({ links }: { links: Array<{ href: string; label: string }> }) {
@@ -16,13 +23,18 @@ export function SiteMenu({ links }: { links: Array<{ href: string; label: string
   return (
     <Sheet open={open} onOpenChange={setOpen}>
       <SheetTrigger
-        render={<Button variant="ghost" className="size-11 rounded-full md:hidden" aria-label="Abrir menú" />}
+        render={<Button variant="ghost" className="size-12 rounded-full md:hidden" aria-label="Abrir menú" />}
       >
-        <Menu className="size-6" />
+        <Menu className="size-8" />
       </SheetTrigger>
-      <SheetContent side="right">
-        <SheetHeader>
-          <SheetTitle>Menú</SheetTitle>
+      <SheetContent side="right" showCloseButton={false} className="data-[side=right]:w-4/5">
+        <SheetHeader className="flex-row items-center justify-between pl-6">
+          <SheetTitle className="text-xl">Menú</SheetTitle>
+          <SheetClose
+            render={<Button variant="ghost" className="size-12 rounded-full" aria-label="Cerrar menú" />}
+          >
+            <X className="size-7" />
+          </SheetClose>
         </SheetHeader>
         <nav aria-label="Menú" className="px-2">
           <ul className="flex flex-col gap-1">

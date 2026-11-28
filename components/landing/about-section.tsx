@@ -29,7 +29,7 @@ function ArchPortrait() {
 
 export function AboutSection() {
   return (
-    <section id="sobre-nosotros" className="scroll-mt-24 border-t py-16 md:py-24">
+    <section id="sobre-nosotros" className="scroll-mt-28 border-t py-16 md:py-24">
       <div className="grid items-center gap-12 md:grid-cols-2 md:gap-16">
         <ArchPortrait />
         <div>
