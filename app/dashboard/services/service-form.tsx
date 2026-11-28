@@ -115,192 +115,195 @@ export function ServiceForm({ service }: { service: Service | null }) {
   }
 
   return (
-    <FormCard onSubmit={handleSubmit}>
-      <FormSection id="service-basic" title="Información básica">
-        <OutlinedTextField
-          label="Nombre"
-          required
-          maxLength={80}
-          value={values.name}
-          onChange={(v) => set("name", v)}
-          error={errors.name}
-          disabled={save.isPending}
-        />
-        <OutlinedTextareaField
-          label="Descripción"
-          required
-          maxLength={500}
-          rows={3}
-          value={values.description}
-          onChange={(v) => set("description", v)}
-          error={errors.description}
-          description={`${values.description.length}/500`}
-          disabled={save.isPending}
-        />
-        <div className="flex flex-col gap-3">
+    <>
+      <FormCard onSubmit={handleSubmit}>
+        <FormSection id="service-basic" title="Información básica">
           <OutlinedTextField
-            label="Categoría"
+            label="Nombre"
             required
-            maxLength={40}
-            value={values.category}
-            onChange={(v) => set("category", v)}
-            error={errors.category}
-            description="Agrupa el servicio en la página de reservas. Elige una o escribe una nueva."
+            maxLength={80}
+            value={values.name}
+            onChange={(v) => set("name", v)}
+            error={errors.name}
             disabled={save.isPending}
           />
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Categorías sugeridas">
-            {categorySuggestions.map((category) => {
-              const selected = values.category.trim().toLowerCase() === category.toLowerCase();
-              return (
-                <button
-                  key={category}
-                  type="button"
-                  aria-pressed={selected}
-                  disabled={save.isPending}
-                  onClick={() => set("category", category)}
-                  className={cn(
-                    "h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors",
-                    selected ? "bg-primary text-primary-foreground" : "border bg-background text-foreground hover:bg-muted",
-                  )}
-                >
-                  {category}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-      </FormSection>
-
-      <FormSection id="service-price" title="Precio y tiempo">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <OutlinedTextField
-            label="Precio"
+          <OutlinedTextareaField
+            label="Descripción"
             required
-            inputMode="numeric"
-            start="₡"
-            value={values.priceColones}
-            format={formatColones}
-            parse={parseDigits}
-            onChange={(v) => set("priceColones", v)}
-            error={errors.priceColones}
-            description="En colones, p. ej. 45 000"
+            maxLength={500}
+            rows={3}
+            value={values.description}
+            onChange={(v) => set("description", v)}
+            error={errors.description}
+            description={`${values.description.length}/500`}
             disabled={save.isPending}
           />
-          <OutlinedTextField
-            label="Tiempo estimado (min)"
-            required
-            inputMode="numeric"
-            value={values.durationMinutes}
-            parse={parseDigits}
-            onChange={(v) => set("durationMinutes", v)}
-            error={errors.durationMinutes}
-            description="Solo informativo para la clienta"
-            disabled={save.isPending}
-          />
-        </div>
-      </FormSection>
-
-      <FormSection id="service-image" title="Imagen" note="Del peso que sea: se optimiza sola antes de subir.">
-        <div className="flex items-center gap-4 md:pt-2">
-          {previewUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img src={previewUrl} alt="" className="aspect-4/3 w-28 shrink-0 rounded-xl border object-cover" />
-          ) : (
-            <div className="flex aspect-4/3 w-28 shrink-0 items-center justify-center rounded-xl border text-muted-foreground">
-              <ImagePlus className="size-6" />
+          <div className="flex flex-col gap-3">
+            <OutlinedTextField
+              label="Categoría"
+              required
+              maxLength={40}
+              value={values.category}
+              onChange={(v) => set("category", v)}
+              error={errors.category}
+              description="Agrupa el servicio en la página de reservas. Elige una o escribe una nueva."
+              disabled={save.isPending}
+            />
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Categorías sugeridas">
+              {categorySuggestions.map((category) => {
+                const selected = values.category.trim().toLowerCase() === category.toLowerCase();
+                return (
+                  <button
+                    key={category}
+                    type="button"
+                    aria-pressed={selected}
+                    disabled={save.isPending}
+                    onClick={() => set("category", category)}
+                    className={cn(
+                      "h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+                      selected ? "bg-primary text-primary-foreground" : "border bg-background text-foreground hover:bg-muted",
+                    )}
+                  >
+                    {category}
+                  </button>
+                );
+              })}
             </div>
-          )}
-          <div className="flex flex-col gap-1">
-            <Button
-              type="button"
-              variant="outline"
-              className="h-10 rounded-full px-5"
-              disabled={isBusy}
-              onClick={() => fileRef.current?.click()}
-            >
-              {previewUrl ? "Cambiar imagen" : "Subir imagen"}
-            </Button>
-            {values.imageFile && (
+          </div>
+        </FormSection>
+
+        <FormSection id="service-price" title="Precio y tiempo">
+          <div className="grid gap-4 sm:grid-cols-2">
+            <OutlinedTextField
+              label="Precio"
+              required
+              inputMode="numeric"
+              start="₡"
+              value={values.priceColones}
+              format={formatColones}
+              parse={parseDigits}
+              onChange={(v) => set("priceColones", v)}
+              error={errors.priceColones}
+              description="En colones, p. ej. 45 000"
+              disabled={save.isPending}
+            />
+            <OutlinedTextField
+              label="Tiempo estimado (min)"
+              required
+              inputMode="numeric"
+              value={values.durationMinutes}
+              parse={parseDigits}
+              onChange={(v) => set("durationMinutes", v)}
+              error={errors.durationMinutes}
+              description="Solo informativo para la clienta"
+              disabled={save.isPending}
+            />
+          </div>
+        </FormSection>
+
+        <FormSection id="service-image" title="Imagen" note="Del peso que sea: se optimiza sola antes de subir.">
+          <div className="flex items-center gap-4 md:pt-2">
+            {previewUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img src={previewUrl} alt="" className="aspect-4/3 w-28 shrink-0 rounded-xl border object-cover" />
+            ) : (
+              <div className="flex aspect-4/3 w-28 shrink-0 items-center justify-center rounded-xl border text-muted-foreground">
+                <ImagePlus className="size-6" />
+              </div>
+            )}
+            <div className="flex flex-col gap-1">
               <Button
                 type="button"
-                variant="ghost"
+                variant="outline"
                 className="h-10 rounded-full px-5"
                 disabled={isBusy}
-                onClick={() => setCropOpen(true)}
+                onClick={() => fileRef.current?.click()}
               >
-                Ajustar recorte
+                {previewUrl ? "Cambiar imagen" : "Subir imagen"}
               </Button>
-            )}
-            {values.imageFile && (
-              <span className="max-w-56 truncate text-xs text-muted-foreground">
-                {values.imageFile.name} · {formatFileSize(values.imageFile.size)}
-              </span>
-            )}
-            {unreadable && (
-              <span role="alert" className="text-xs text-destructive">
-                {errorMessages.INVALID_FILE_TYPE}
-              </span>
-            )}
-          </div>
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={(e) => {
-              const file = e.target.files?.[0];
-              if (file) {
-                optimize.reset();
-                setUnreadable(false);
-                setSource(file);
-                setCropOpen(true);
-              }
-              e.target.value = ""; // permite volver a elegir el mismo archivo
-            }}
-          />
-        </div>
-        <Dialog
-          open={cropOpen}
-          onOpenChange={(open) => {
-            if (!open && !optimize.isPending) setCropOpen(false);
-          }}
-        >
-          {source && sourceUrl && (
-            <CropDialog
-              key={sourceUrl}
-              src={sourceUrl}
-              isPending={optimize.isPending}
-              error={optimize.error?.message}
-              onCancel={() => setCropOpen(false)}
-              onCrop={(area) => optimize.mutate({ file: source, area })}
-              onUnreadable={() => {
-                setCropOpen(false);
-                setSource(null);
-                setUnreadable(true);
+              {values.imageFile && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="h-10 rounded-full px-5"
+                  disabled={isBusy}
+                  onClick={() => setCropOpen(true)}
+                >
+                  Ajustar recorte
+                </Button>
+              )}
+              {values.imageFile && (
+                <span className="max-w-56 truncate text-xs text-muted-foreground">
+                  {values.imageFile.name} · {formatFileSize(values.imageFile.size)}
+                </span>
+              )}
+              {unreadable && (
+                <span role="alert" className="text-xs text-destructive">
+                  {errorMessages.INVALID_FILE_TYPE}
+                </span>
+              )}
+            </div>
+            <input
+              ref={fileRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                  optimize.reset();
+                  setUnreadable(false);
+                  setSource(file);
+                  setCropOpen(true);
+                }
+                e.target.value = ""; // permite volver a elegir el mismo archivo
               }}
             />
-          )}
-        </Dialog>
-      </FormSection>
+          </div>
+        </FormSection>
 
-      <FormSection id="service-visibility" title="Visibilidad">
-        <RadioListField
-          name="visibility"
-          labelledBy="service-visibility"
-          value={values.isActive ? "visible" : "hidden"}
-          onChange={(v) => set("isActive", v === "visible")}
-          options={VISIBILITY_OPTIONS}
-          disabled={save.isPending}
+        <FormSection id="service-visibility" title="Visibilidad">
+          <RadioListField
+            name="visibility"
+            labelledBy="service-visibility"
+            value={values.isActive ? "visible" : "hidden"}
+            onChange={(v) => set("isActive", v === "visible")}
+            options={VISIBILITY_OPTIONS}
+            disabled={save.isPending}
+          />
+        </FormSection>
+
+        <FormCardActions
+          isSubmitting={isBusy}
+          label={service ? "Guardar cambios" : "Crear servicio"}
+          pendingLabel={optimize.isPending ? "Optimizando foto…" : service ? "Guardando…" : "Creando…"}
+          onCancel={() => router.push("/dashboard/services")}
+          error={save.error?.message}
         />
-      </FormSection>
-
-      <FormCardActions
-        isSubmitting={isBusy}
-        label={service ? "Guardar cambios" : "Crear servicio"}
-        pendingLabel={optimize.isPending ? "Optimizando foto…" : service ? "Guardando…" : "Creando…"}
-        onCancel={() => router.push("/dashboard/services")}
-        error={save.error?.message}
-      />
-    </FormCard>
+      </FormCard>
+      {/* Fuera del formulario: su «submit» burbujearía por el portal y guardaría el servicio. */}
+      <Dialog
+        open={cropOpen}
+        onOpenChange={(open) => {
+          if (!open && !optimize.isPending) setCropOpen(false);
+        }}
+      >
+        {source && sourceUrl && (
+          <CropDialog
+            key={sourceUrl}
+            src={sourceUrl}
+            isPending={optimize.isPending}
+            error={optimize.error?.message}
+            onCancel={() => setCropOpen(false)}
+            onCrop={(area) => optimize.mutate({ file: source, area })}
+            onUnreadable={() => {
+              setCropOpen(false);
+              setSource(null);
+              setUnreadable(true);
+            }}
+          />
+        )}
+      </Dialog>
+    </>
   );
 }
