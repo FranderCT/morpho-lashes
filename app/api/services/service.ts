@@ -40,6 +40,7 @@ export function toPublicService(service: ServiceType) {
     idService: service.idService,
     name: service.name,
     description: service.description,
+    category: service.category,
     priceCents: service.priceCents,
     durationMinutes: service.durationMinutes,
     isActive: service.isActive,

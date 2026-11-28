@@ -11,7 +11,8 @@ export const bookSlotSchema = z.object({
     .refine((value) => isValidPhoneNumber(value), {
       message: "Número de teléfono inválido",
     }),
-  idService: z.uuid(),
+  /** Opcional: la clienta solo confirma el día; el servicio se acuerda por WhatsApp. */
+  idService: z.uuid().optional(),
 });
 
 export type BookSlotInput = z.infer<typeof bookSlotSchema>;

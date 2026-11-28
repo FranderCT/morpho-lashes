@@ -48,7 +48,9 @@ model ServiceType {
   idService        String    @id @default(uuid())
   name             String
   description      String
-  /// Precio en centavos MXN (p. ej. 45000 = $450.00)
+  /// Agrupa el catálogo (Extensiones, Retoques, Lifting, Cejas…); texto libre para poder crear nuevas
+  category         String    @default("Otros")
+  /// Precio en céntimos de colón (p. ej. 2500000 = ₡25 000)
   priceCents       Int
   /// Duración estimada en minutos (solo informativa)
   durationMinutes  Int

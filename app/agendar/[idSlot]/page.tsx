@@ -1,0 +1,199 @@
+"use client";
+
+import Link from "next/link";
+import { useParams } from "next/navigation";
+import { useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { isValidPhoneNumber } from "react-phone-number-input";
+import { CalendarClock, CalendarX, Check } from "lucide-react";
+import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { PageBreadcrumb } from "@/components/page-breadcrumb";
+import { FormAlert, OutlinedPhoneField, OutlinedTextField } from "@/components/outlined-fields";
+import { Button } from "@/components/ui/button";
+import { buttonVariants } from "@/components/ui/button-variants";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Spinner } from "@/components/ui/spinner";
+import { useSession } from "@/hooks/useSession";
+import { dayFormatter, shortDateFormatter, timeFormatter } from "@/lib/format-date";
+import { cn } from "@/lib/utils";
+import { fetchAvailableSlots, formatSlot, type PublicSlot } from "../shared";
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="flex flex-col gap-4">
+      <h2 className="text-base font-medium">{title}</h2>
+      {children}
+    </section>
+  );
+}
+
+/** Página de reserva de un horario: la clienta confirma el día y sus datos de contacto. */
+export default function ReservarPage() {
+  const { idSlot } = useParams<{ idSlot: string }>();
+  const queryClient = useQueryClient();
+  const { data: sessionUser, isLoading: sessionLoading } = useSession();
+  // null = la clienta aún no lo editó: se usa lo de su cuenta.
+  const [customerName, setCustomerName] = useState<string | null>(null);
+  const [customerPhone, setCustomerPhone] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [booked, setBooked] = useState<PublicSlot | null>(null);
+
+  const { data: slots, isLoading: slotsLoading } = useQuery({
+    queryKey: ["public-appointment-slots"],
+    queryFn: fetchAvailableSlots,
+  });
+
+  const slot = slots?.find((item) => item.idSlot === idSlot) ?? null;
+  const name = customerName ?? sessionUser?.fullName ?? "";
+  const phone = customerPhone ?? sessionUser?.phone ?? "";
+
+  const book = useMutation({
+    mutationFn: async () => {
+      if (!slot) return;
+      if (name.trim().length < 2) throw new Error("Escribe tu nombre.");
+      if (!isValidPhoneNumber(phone)) throw new Error("Ingresa un número de teléfono válido.");
+
+      const response = await fetch(`/api/public/appointments/${slot.idSlot}/book`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ customerName: name, customerPhone: phone }),
+      });
+      if (response.status === 401) {
+        void queryClient.invalidateQueries({ queryKey: ["session"] });
+        throw new Error("Tu sesión expiró. Vuelve a iniciar sesión con Google.");
+      }
+      if (response.status === 409) throw new Error("Ese horario ya fue reservado. Elige otro.");
+      if (response.status === 400) throw new Error("Revisa tus datos e inténtalo de nuevo.");
+      if (!response.ok) throw new Error("No se pudo reservar. Intenta de nuevo.");
+    },
+    onSuccess: () => {
+      setBooked(slot);
+      window.scrollTo({ top: 0 });
+      void queryClient.invalidateQueries({ queryKey: ["session"] });
+      void queryClient.invalidateQueries({ queryKey: ["public-appointment-slots"] });
+    },
+    onError: (err: Error) => setError(err.message),
+  });
+
+  if (booked) {
+    return (
+      <main className="flex flex-1 flex-col items-center px-4 pt-16 pb-12 text-center md:px-6">
+        <div className="flex size-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+          <Check className="size-8" />
+        </div>
+        <h1 className="mt-5 text-2xl font-normal tracking-tight">¡Listo, ya tienes tu cita!</h1>
+        <p className="mt-2 max-w-sm text-sm text-muted-foreground">
+          Reservaste tu cita para el{" "}
+          <span className="font-medium text-foreground">{formatSlot(booked.startAt)}</span>. Te escribimos por
+          WhatsApp para confirmarla.
+        </p>
+        <Link href="/agendar" className={cn(buttonVariants(), "mt-8 h-10 rounded-full px-6")}>
+          Ver más horarios
+        </Link>
+      </main>
+    );
+  }
+
+  if (slotsLoading) {
+    return (
+      <main className="flex-1 px-4 pt-6 pb-12 md:px-6">
+        <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+          <Skeleton className="h-8 w-56" />
+          <Skeleton className="h-20 w-full rounded-xl" />
+          <Skeleton className="h-64 w-full rounded-xl" />
+        </div>
+      </main>
+    );
+  }
+
+  if (!slot) {
+    return (
+      <main className="flex flex-1 flex-col items-center px-4 pt-16 pb-12 text-center md:px-6">
+        <div className="flex size-14 items-center justify-center rounded-full bg-muted">
+          <CalendarX className="size-7 text-muted-foreground/50" />
+        </div>
+        <h1 className="mt-4 text-xl font-normal">Este horario ya no está disponible</h1>
+        <p className="mt-1 text-sm text-muted-foreground">Alguien más lo reservó o ya pasó. Elige otro.</p>
+        <Link href="/agendar" className={cn(buttonVariants({ variant: "outline" }), "mt-6 h-10 rounded-full px-5")}>
+          Ver horarios
+        </Link>
+      </main>
+    );
+  }
+
+  const start = new Date(slot.startAt);
+
+  return (
+    <main className="flex-1 px-4 pt-4 md:px-6">
+      <form
+        onSubmit={(event) => {
+          event.preventDefault();
+          setError(null);
+          book.mutate();
+        }}
+        className="mx-auto flex w-full max-w-2xl flex-col gap-8"
+      >
+        <div className="flex flex-col gap-3">
+          <PageBreadcrumb home={{ label: "Horarios", href: "/agendar" }} items={[{ label: "Confirmar cita" }]} />
+          <h1 className="text-2xl font-normal tracking-tight">Confirma tu cita</h1>
+        </div>
+
+        <div className="flex items-center gap-4 rounded-2xl bg-primary/[0.06] px-5 py-4">
+          <span className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground">
+            <CalendarClock className="size-5" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <p className="text-[15px] font-medium first-letter:uppercase">
+              {dayFormatter.format(start)} {shortDateFormatter.format(start)}
+            </p>
+            <p className="text-sm text-muted-foreground tabular-nums">
+              {timeFormatter.format(start)}
+            </p>
+          </div>
+          <Link href="/agendar" className="shrink-0 text-sm font-medium text-primary hover:underline">
+            Cambiar
+          </Link>
+        </div>
+
+        <Section title="Tus datos">
+          {sessionLoading ? (
+            <Skeleton className="h-40 w-full rounded-xl" />
+          ) : !sessionUser ? (
+            <div className="flex flex-col items-center gap-3 rounded-xl bg-muted/50 px-6 py-6 text-center">
+              <p className="text-sm text-muted-foreground">
+                Inicia sesión con Google para reservar. Volverás aquí para terminar.
+              </p>
+              <GoogleSignInButton returnTo={`/agendar/${idSlot}`} className="max-w-xs" />
+            </div>
+          ) : (
+            <div className="flex flex-col gap-5">
+              <OutlinedTextField label="Nombre" required value={name} onChange={setCustomerName} />
+              <OutlinedTextField
+                label="Correo electrónico"
+                value={sessionUser.email}
+                onChange={() => {}}
+                disabled
+                description="Es el de tu cuenta de Google."
+              />
+              <OutlinedPhoneField label="WhatsApp / Teléfono" required value={phone} onChange={setCustomerPhone} />
+            </div>
+          )}
+        </Section>
+
+        {error && <FormAlert message={error} />}
+
+        {/* Barra fija con el botón, siempre a mano. */}
+        <div className="sticky bottom-0 z-20 -mx-4 mt-auto flex items-center justify-end gap-4 border-t bg-background/95 px-4 py-3 backdrop-blur md:-mx-6 md:px-6">
+          <Button
+            type="submit"
+            className="h-10 shrink-0 rounded-full px-6"
+            disabled={book.isPending || !sessionUser}
+          >
+            {book.isPending && <Spinner data-icon="inline-start" />}
+            Confirmar cita
+          </Button>
+        </div>
+      </form>
+    </main>
+  );
+}

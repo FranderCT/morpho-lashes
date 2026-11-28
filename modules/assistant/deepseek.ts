@@ -2,8 +2,9 @@ import type { AssistantMessage } from "@/modules/assistant/schema";
 import type { RawScheduleItem } from "@/lib/schedule-week";
 
 const DEFAULT_BASE_URL = "https://api.deepseek.com";
-const DEFAULT_MODEL = "deepseek-v4-flash";
-const DEFAULT_VISION_MODEL = "deepseek-v4-flash-vision-exp";
+// `deepseek-flash` es el único modelo con visión (los alias v4-flash* están retirados).
+const DEFAULT_MODEL = "deepseek-flash";
+const DEFAULT_VISION_MODEL = "deepseek-flash";
 
 const SYSTEM_PROMPT = `Eres el asistente interno de Morpho Lashes.
 Ayuda al equipo a redactar respuestas, organizar información y resolver dudas relacionadas con el negocio.
@@ -25,6 +26,15 @@ type DeepSeekResponse = {
 };
 
 export class AssistantConfigurationError extends Error {}
+
+/** La clave de `.env.example` cuenta como no configurada. */
+function getApiKey(): string {
+  const apiKey = process.env.DEEPSEEK_API_KEY?.trim();
+  if (!apiKey || apiKey.startsWith("replace-with")) {
+    throw new AssistantConfigurationError("La variable DEEPSEEK_API_KEY no está configurada.");
+  }
+  return apiKey;
+}
 export class AssistantProviderError extends Error {
   constructor(public readonly status: number) {
     super("DeepSeek no pudo completar la solicitud.");
@@ -32,13 +42,7 @@ export class AssistantProviderError extends Error {
 }
 
 export async function createAssistantReply(messages: AssistantMessage[]) {
-  const apiKey = process.env.DEEPSEEK_API_KEY;
-
-  if (!apiKey) {
-    throw new AssistantConfigurationError(
-      "La variable DEEPSEEK_API_KEY no está configurada."
-    );
-  }
+  const apiKey = getApiKey();
 
   const baseUrl = (process.env.DEEPSEEK_BASE_URL ?? DEFAULT_BASE_URL).replace(
     /\/$/,
@@ -81,12 +85,18 @@ export async function createAssistantReply(messages: AssistantMessage[]) {
   };
 }
 
-const SCHEDULE_VISION_PROMPT = `Analiza esta imagen de una publicación de Instagram Stories de un salón de pestañas. Muestra el título "CITAS DISPONIBLES" y, debajo, por cada día de la semana (LUNES, MARTES, MIÉRCOLES, JUEVES, VIERNES, SÁBADO, DOMINGO), una o más burbujas con horas en formato 12 horas (ej: "6:30 PM", "9:00 AM").
+const SCHEDULE_VISION_PROMPT = `Eres un lector de horarios para un salón de pestañas. La imagen anuncia citas disponibles: puede ser una historia de Instagram, un flyer, una captura de pantalla, un calendario o una nota escrita a mano.
 
-Extrae TODOS los días y horas visibles. Responde EXCLUSIVAMENTE con un JSON válido, sin texto adicional, sin markdown, con esta forma exacta:
-{"items":[{"day":"LUNES","time":"18:30"}]}
+Extrae CADA hora disponible y el día de la semana al que pertenece.
+- "day": día de la semana en español y en mayúsculas: LUNES, MARTES, MIERCOLES, JUEVES, VIERNES, SABADO o DOMINGO. Si la imagen usa abreviaturas (LUN, MIÉ, SÁB…), conviértelas al nombre completo.
+- "time": hora en formato 24 horas HH:MM. "6:30 PM" → "18:30", "9 am" → "09:00", "12 md" → "12:00". Si aparece un rango ("9 a 12"), usa solo la hora de inicio.
+- "date": número del día del mes si aparece junto al día (por ejemplo "LUNES 30" → 30); si no aparece, null.
+- Ignora horas tachadas, marcadas como ocupadas, agotadas o reservadas.
+- No inventes días ni horas que no se vean en la imagen.
 
-El campo "day" debe ser el nombre del día en mayúsculas tal como aparece en la imagen. El campo "time" debe estar en formato 24 horas HH:MM. Si un día no tiene ninguna hora visible, omítelo. Si no puedes identificar ninguna cita disponible, responde {"items":[]}.`;
+Responde EXCLUSIVAMENTE con un objeto JSON válido, sin markdown ni texto adicional, con esta forma exacta:
+{"items":[{"day":"LUNES","time":"18:30","date":30}]}
+Si no hay ninguna cita disponible legible, responde {"items":[]}.`;
 
 function extractJsonObject(text: string): string {
   const start = text.indexOf("{");
@@ -100,13 +110,7 @@ function extractJsonObject(text: string): string {
 export async function extractScheduleFromImage(
   imageDataUrl: string
 ): Promise<RawScheduleItem[]> {
-  const apiKey = process.env.DEEPSEEK_API_KEY;
-
-  if (!apiKey) {
-    throw new AssistantConfigurationError(
-      "La variable DEEPSEEK_API_KEY no está configurada."
-    );
-  }
+  const apiKey = getApiKey();
 
   const baseUrl = (process.env.DEEPSEEK_BASE_URL ?? DEFAULT_BASE_URL).replace(
     /\/$/,
@@ -127,12 +131,14 @@ export async function extractScheduleFromImage(
           role: "user",
           content: [
             { type: "text", text: SCHEDULE_VISION_PROMPT },
-            { type: "image_url", image_url: { url: imageDataUrl } },
+            { type: "image_url", image_url: { url: imageDataUrl, detail: "high" } },
           ],
         },
       ],
+      // Extracción literal: sin razonamiento (más rápido y barato).
+      thinking: { type: "disabled" },
       temperature: 0,
-      max_tokens: 1_000,
+      max_tokens: 2_000,
     }),
     cache: "no-store",
     signal: AbortSignal.timeout(45_000),
@@ -164,11 +170,10 @@ export async function extractScheduleFromImage(
     throw new AssistantProviderError(502);
   }
 
-  return (parsed as { items: unknown[] }).items.filter(
-    (item): item is RawScheduleItem =>
-      typeof item === "object" &&
-      item !== null &&
-      typeof (item as RawScheduleItem).day === "string" &&
-      typeof (item as RawScheduleItem).time === "string"
-  );
+  return (parsed as { items: unknown[] }).items.flatMap((item): RawScheduleItem[] => {
+    if (typeof item !== "object" || item === null) return [];
+    const { day, time, date } = item as { day?: unknown; time?: unknown; date?: unknown };
+    if (typeof day !== "string" || typeof time !== "string") return [];
+    return [{ day, time, date: typeof date === "number" ? date : null }];
+  });
 }

@@ -10,14 +10,21 @@ import {
 } from "@/components/ui/breadcrumb";
 
 /** Breadcrumb: Inicio › ...items. El último item es la página actual (sin href). */
-export function PageBreadcrumb({ items }: { items: { label: string; href?: string }[] }) {
+export function PageBreadcrumb({
+  items,
+  home = { label: "Inicio", href: "/dashboard" },
+}: {
+  items: { label: string; href?: string }[];
+  /** Raíz con ícono de casa; por defecto el inicio del dashboard. */
+  home?: { label: string; href: string };
+}) {
   return (
     <Breadcrumb>
       <BreadcrumbList>
         <BreadcrumbItem>
-          <BreadcrumbLink render={<Link href="/dashboard" />} className="flex items-center gap-1.5">
+          <BreadcrumbLink render={<Link href={home.href} />} className="flex items-center gap-1.5">
             <Home className="size-3.5" />
-            Inicio
+            {home.label}
           </BreadcrumbLink>
         </BreadcrumbItem>
         {items.map((item) => (

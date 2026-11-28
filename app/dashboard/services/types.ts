@@ -2,6 +2,7 @@ export type Service = {
   idService: string;
   name: string;
   description: string;
+  category: string;
   priceCents: number;
   durationMinutes: number;
   isActive: boolean;
@@ -14,6 +15,7 @@ export type Service = {
 export type ServiceFormValues = {
   name: string;
   description: string;
+  category: string;
   /** Precio en colones (dígitos, UI); se convierte a céntimos al guardar */
   priceColones: string;
   durationMinutes: string;

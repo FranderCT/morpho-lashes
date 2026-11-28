@@ -2,7 +2,7 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
+import { CheckCircle2, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { ImportScheduleDialog } from "@/components/import-schedule-dialog";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -62,6 +62,7 @@ export default function AppointmentsPage() {
   });
   const [slotToDelete, setSlotToDelete] = useState<AppointmentSlot | null>(null);
   const [slotToRelease, setSlotToRelease] = useState<AppointmentSlot | null>(null);
+  const [importNotice, setImportNotice] = useState<string | null>(null);
 
   const { data: slots, isLoading } = useQuery({
     queryKey: ["appointment-slots"],
@@ -220,13 +221,39 @@ export default function AppointmentsPage() {
               ))}
             </SelectContent>
           </Select>
-          <ImportScheduleDialog />
+          <ImportScheduleDialog
+            onImported={(firstDate, created) => {
+              setAnchor(startOfDay(firstDate));
+              setImportNotice(
+                created === 1 ? "Se importó 1 horario." : `Se importaron ${created} horarios.`,
+              );
+            }}
+          />
           <Button className="hidden h-10 rounded-full px-5 sm:inline-flex" onClick={() => openCreate()}>
             <Plus className="size-4" />
             Nuevo horario
           </Button>
         </div>
       </div>
+
+      {importNotice && (
+        <div
+          role="status"
+          className="flex items-center gap-3 rounded-xl bg-emerald-50 py-2 pr-2 pl-4 text-sm text-emerald-800 dark:bg-emerald-500/10 dark:text-emerald-300"
+        >
+          <CheckCircle2 className="size-4 shrink-0" />
+          <span className="flex-1">{importNotice}</span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full text-current hover:bg-emerald-100 dark:hover:bg-emerald-500/20"
+            aria-label="Cerrar aviso"
+            onClick={() => setImportNotice(null)}
+          >
+            <X className="size-4" />
+          </Button>
+        </div>
+      )}
 
       {view === "list" ? (
         <div className="overflow-hidden rounded-xl border bg-card">

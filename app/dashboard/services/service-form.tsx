@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ImagePlus } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -13,8 +13,10 @@ import {
   RadioListField,
 } from "@/components/outlined-fields";
 import { Button } from "@/components/ui/button";
+import { SERVICE_CATEGORIES } from "@/lib/format-service";
+import { cn } from "@/lib/utils";
 import { saveService } from "./save-service";
-import type { Service, ServiceFormValues } from "./types";
+import { fetchServices, type Service, type ServiceFormValues } from "./types";
 
 const VISIBILITY_OPTIONS = [
   { value: "visible", label: "Visible", description: "Las clientas lo pueden elegir al reservar." },
@@ -28,6 +30,7 @@ function initialValues(service: Service | null): ServiceFormValues {
   return {
     name: service?.name ?? "",
     description: service?.description ?? "",
+    category: service?.category ?? "",
     priceColones: service ? String(Math.round(service.priceCents / 100)) : "",
     durationMinutes: service ? String(service.durationMinutes) : "60",
     isActive: service?.isActive ?? true,
@@ -35,7 +38,7 @@ function initialValues(service: Service | null): ServiceFormValues {
   };
 }
 
-type Errors = Partial<Record<"name" | "description" | "priceColones" | "durationMinutes", string>>;
+type Errors = Partial<Record<"name" | "description" | "category" | "priceColones" | "durationMinutes", string>>;
 
 /** Formulario de servicio estilo Google: tarjeta por secciones, igual que el de usuarios. */
 export function ServiceForm({ service }: { service: Service | null }) {
@@ -54,6 +57,17 @@ export function ServiceForm({ service }: { service: Service | null }) {
   useEffect(() => () => void (objectUrl && URL.revokeObjectURL(objectUrl)), [objectUrl]);
   const previewUrl = objectUrl ?? service?.imageUrl ?? null;
 
+  // Sugerencias: las de siempre + las que ya se usan en otros servicios.
+  const { data: allServices } = useQuery({ queryKey: ["services"], queryFn: fetchServices });
+  const categorySuggestions = useMemo(() => {
+    const seen = new Map<string, string>();
+    for (const item of [...SERVICE_CATEGORIES, ...(allServices ?? []).map((s) => s.category)]) {
+      const key = item.trim().toLowerCase();
+      if (key && !seen.has(key)) seen.set(key, item.trim());
+    }
+    return [...seen.values()];
+  }, [allServices]);
+
   const save = useMutation({
     mutationFn: () => saveService({ service, values }),
     onSuccess: () => {
@@ -66,6 +80,7 @@ export function ServiceForm({ service }: { service: Service | null }) {
     const next: Errors = {};
     if (values.name.trim().length < 2) next.name = "Mínimo 2 caracteres";
     if (values.description.trim().length < 2) next.description = "Describe el servicio";
+    if (values.category.trim().length < 2) next.category = "Elige o escribe una categoría";
     if (!values.priceColones) next.priceColones = "Ingresa el precio";
     const minutes = Number.parseInt(values.durationMinutes, 10);
     if (!Number.isFinite(minutes) || minutes < 1 || minutes > 1440) next.durationMinutes = "Entre 1 y 1440 minutos";
@@ -96,6 +111,38 @@ export function ServiceForm({ service }: { service: Service | null }) {
           description={`${values.description.length}/500`}
           disabled={save.isPending}
         />
+        <div className="flex flex-col gap-3">
+          <OutlinedTextField
+            label="Categoría"
+            required
+            maxLength={40}
+            value={values.category}
+            onChange={(v) => set("category", v)}
+            error={errors.category}
+            description="Agrupa el servicio en la página de reservas. Elige una o escribe una nueva."
+            disabled={save.isPending}
+          />
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Categorías sugeridas">
+            {categorySuggestions.map((category) => {
+              const selected = values.category.trim().toLowerCase() === category.toLowerCase();
+              return (
+                <button
+                  key={category}
+                  type="button"
+                  aria-pressed={selected}
+                  disabled={save.isPending}
+                  onClick={() => set("category", category)}
+                  className={cn(
+                    "h-8 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+                    selected ? "bg-primary/10 text-primary" : "bg-muted/70 text-muted-foreground hover:bg-muted",
+                  )}
+                >
+                  {category}
+                </button>
+              );
+            })}
+          </div>
+        </div>
       </FormSection>
 
       <FormSection id="service-price" title="Precio y tiempo">

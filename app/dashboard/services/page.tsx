@@ -33,7 +33,7 @@ export default function ServicesPage() {
     const q = search.trim().toLowerCase();
     if (!q) return services;
     return services.filter((service) =>
-      [service.name, service.description].some((v) => v.toLowerCase().includes(q))
+      [service.name, service.description, service.category].some((v) => v.toLowerCase().includes(q))
     );
   }, [services, search]);
 

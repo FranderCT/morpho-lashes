@@ -22,6 +22,7 @@ export async function saveService({
   const payload = {
     name: values.name,
     description: values.description,
+    category: values.category.trim() || "Otros",
     priceCents,
     durationMinutes,
     isActive: values.isActive,

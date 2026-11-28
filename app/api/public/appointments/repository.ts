@@ -15,8 +15,7 @@ export async function bookSlot(
   customer: { idUser: string; email: string },
   input: BookSlotInput
 ) {
-  const service = await findActiveServiceById(input.idService);
-  if (!service) {
+  if (input.idService && !(await findActiveServiceById(input.idService))) {
     return { error: "SERVICE_UNAVAILABLE" as const };
   }
 
@@ -27,7 +26,7 @@ export async function bookSlot(
       customerName: input.customerName,
       customerEmail: customer.email,
       customerPhone: input.customerPhone,
-      idService: input.idService,
+      idService: input.idService ?? null,
       idCustomer: customer.idUser,
     },
   });

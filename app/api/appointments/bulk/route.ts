@@ -13,9 +13,23 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const result = await prisma.appointmentSlot.createMany({
-    data: parsed.data.startAts.map((startAt) => ({ startAt: new Date(startAt) })),
+  // Sin duplicados: ni repetidos en la lista ni horarios que ya existen a esa misma hora.
+  const requested = [...new Set(parsed.data.startAts.map((startAt) => new Date(startAt).getTime()))].map(
+    (time) => new Date(time),
+  );
+  const existing = await prisma.appointmentSlot.findMany({
+    where: { startAt: { in: requested } },
+    select: { startAt: true },
   });
+  const taken = new Set(existing.map((slot) => slot.startAt.getTime()));
+  const toCreate = requested.filter((date) => !taken.has(date.getTime()));
 
-  return NextResponse.json({ created: result.count }, { status: 201 });
+  const result = toCreate.length
+    ? await prisma.appointmentSlot.createMany({ data: toCreate.map((startAt) => ({ startAt })) })
+    : { count: 0 };
+
+  return NextResponse.json(
+    { created: result.count, skipped: parsed.data.startAts.length - result.count },
+    { status: 201 },
+  );
 }

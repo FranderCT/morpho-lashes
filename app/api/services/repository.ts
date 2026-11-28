@@ -16,6 +16,7 @@ export function listActiveServices() {
       idService: true,
       name: true,
       description: true,
+      category: true,
       priceCents: true,
       durationMinutes: true,
       imageUrl: true,
@@ -40,6 +41,7 @@ export function createService(data: CreateServiceInput) {
     data: {
       name: data.name,
       description: data.description,
+      category: data.category,
       priceCents: data.priceCents,
       durationMinutes: data.durationMinutes,
       isActive: data.isActive ?? true,

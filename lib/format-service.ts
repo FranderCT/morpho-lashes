@@ -21,3 +21,29 @@ export function colonesToCents(colones: string): number {
   }
   return value * 100;
 }
+
+/** Categorías sugeridas, en el orden en que se muestran. Se pueden crear otras desde el formulario. */
+export const SERVICE_CATEGORIES = ["Extensiones", "Retoques", "Lifting", "Cejas", "Otros"] as const;
+
+function categoryRank(category: string): number {
+  const index = SERVICE_CATEGORIES.findIndex((item) => item.toLowerCase() === category.toLowerCase());
+  if (index === -1) return SERVICE_CATEGORIES.length - 1.5; // nuevas: antes de «Otros»
+  return index;
+}
+
+/** Agrupa servicios por categoría (orden sugerido; nuevas al final antes de «Otros») y por nombre. */
+export function groupServicesByCategory<T extends { category: string; name: string }>(
+  services: T[],
+): Array<{ category: string; services: T[] }> {
+  const groups = new Map<string, T[]>();
+  for (const service of services) {
+    const category = service.category?.trim() || "Otros";
+    groups.set(category, [...(groups.get(category) ?? []), service]);
+  }
+  return [...groups.entries()]
+    .sort(([a], [b]) => categoryRank(a) - categoryRank(b) || a.localeCompare(b, "es"))
+    .map(([category, items]) => ({
+      category,
+      services: items.sort((a, b) => a.name.localeCompare(b.name, "es")),
+    }));
+}
