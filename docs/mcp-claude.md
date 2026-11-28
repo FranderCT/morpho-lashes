@@ -10,16 +10,15 @@ Morpho expone un servidor MCP remoto en `https://<tu-dominio>/api/mcp` para que 
 
 ## Conectar desde Claude
 
-Desde el panel: **Dashboard → Claude** (`/dashboard/claude`) copia la URL y abre los conectores.
+Desde el panel: **Dashboard → Claude** → **Conectar con Claude**.
 
-O manualmente:
+Ese botón usa el install link oficial de Anthropic (nombre + URL del MCP ya rellenados):
 
-1. En [claude.ai](https://claude.ai) ve a **Customize → Connectors → Add custom connector**.
-2. Nombre: `Morpho Lash`.
-3. URL: `https://<tu-dominio>/api/mcp`.
-4. Autenticación: iniciar sesión (OAuth). Claude registrará el cliente por DCR y abrirá la pantalla de Morpho.
-5. Inicia sesión (Google o correo) y pulsa **Autorizar**.
-6. El conector aparece también en la app de Claude para iOS/Android.
+```text
+https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=Morpho%20Lash&connectorUrl=<URL_ENCODED>
+```
+
+Solo falta confirmar en Claude, iniciar sesión Morpho y autorizar. El conector también aparece en iOS/Android.
 
 Claude se conecta desde la nube de Anthropic (no desde el teléfono). `localhost` no funciona salvo un túnel HTTPS público.
 

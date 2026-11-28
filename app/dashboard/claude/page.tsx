@@ -24,7 +24,7 @@ export default async function ClaudeConnectPage() {
       <PageHeader
         crumb="Claude"
         title="Conectar Claude"
-        description="Usa Morpho Lash desde la app de Claude en el celular o en la web."
+        description="Un clic abre Claude con el conector Morpho listo para autorizar."
         size="md"
       />
 
