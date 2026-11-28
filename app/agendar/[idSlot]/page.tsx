@@ -27,6 +27,15 @@ function Section({ title, children }: { title: string; children: React.ReactNode
   );
 }
 
+function Crumbs() {
+  return (
+    <PageBreadcrumb
+      home={{ label: "Inicio", href: "/" }}
+      items={[{ label: "Agendar cita", href: "/agendar" }, { label: "Confirmar cita" }]}
+    />
+  );
+}
+
 /** Página de reserva de un horario: la clienta confirma el día y sus datos de contacto. */
 export default function ReservarPage() {
   const { idSlot } = useParams<{ idSlot: string }>();
@@ -77,7 +86,10 @@ export default function ReservarPage() {
 
   if (booked) {
     return (
-      <main className="flex flex-1 flex-col items-center px-4 pt-16 pb-12 text-center md:px-6">
+      <main className="flex flex-1 flex-col items-center px-4 pt-4 pb-12 text-center md:px-6">
+        <div className="mb-12 w-full max-w-2xl text-left">
+          <Crumbs />
+        </div>
         <div className="flex size-16 items-center justify-center rounded-full border-2 border-emerald-600 text-emerald-600">
           <Check className="size-8" />
         </div>
@@ -95,8 +107,9 @@ export default function ReservarPage() {
 
   if (slotsLoading) {
     return (
-      <main className="flex-1 px-4 pt-6 pb-12 md:px-6">
+      <main className="flex-1 px-4 pt-4 pb-12 md:px-6">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-4">
+          <Crumbs />
           <Skeleton className="h-8 w-56" />
           <Skeleton className="h-20 w-full rounded-xl" />
           <Skeleton className="h-64 w-full rounded-xl" />
@@ -107,7 +120,10 @@ export default function ReservarPage() {
 
   if (!slot) {
     return (
-      <main className="flex flex-1 flex-col items-center px-4 pt-16 pb-12 text-center md:px-6">
+      <main className="flex flex-1 flex-col items-center px-4 pt-4 pb-12 text-center md:px-6">
+        <div className="mb-12 w-full max-w-2xl text-left">
+          <Crumbs />
+        </div>
         <div className="flex size-14 items-center justify-center rounded-full border">
           <CalendarX className="size-7 text-muted-foreground/50" />
         </div>
@@ -133,7 +149,7 @@ export default function ReservarPage() {
         className="mx-auto flex w-full max-w-2xl flex-col gap-8"
       >
         <div className="flex flex-col gap-3">
-          <PageBreadcrumb home={{ label: "Horarios", href: "/agendar" }} items={[{ label: "Confirmar cita" }]} />
+          <Crumbs />
           <h1 className="text-2xl font-normal tracking-tight">Confirma tu cita</h1>
         </div>
 

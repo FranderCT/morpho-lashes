@@ -10,6 +10,7 @@ export default async function Page({
 
   return (
     <AuthShell
+      crumb="Iniciar sesión"
       title="Inicia sesión"
       description="Ingresa a Morpho Lash para agendar tu cita."
     >

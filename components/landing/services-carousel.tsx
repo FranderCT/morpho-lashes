@@ -1,24 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import Image from "next/image";
 import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ServiceCard, type ServiceCardData } from "@/components/landing/service-card";
 import { Button } from "@/components/ui/button";
-import { formatDuration, formatPriceCents } from "@/lib/format-service";
-
-export type CarouselService = {
-  idService: string;
-  name: string;
-  description: string;
-  durationMinutes: number;
-  priceCents: number;
-  photo: string;
-  /** Los recortes provisionales son decorativos: no muestran el servicio. */
-  hasOwnPhoto: boolean;
-};
 
 /** Carrusel de servicios: se desliza con el dedo, el trackpad, el teclado o las flechas. */
-export function ServicesCarousel({ services }: { services: CarouselService[] }) {
+export function ServicesCarousel({ services }: { services: ServiceCardData[] }) {
   const trackRef = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
 
@@ -87,24 +75,9 @@ export function ServicesCarousel({ services }: { services: CarouselService[] }) 
           {services.map((service, index) => (
             <li
               key={service.idService}
-              className="flex shrink-0 basis-[85%] snap-start flex-col sm:basis-[calc((100%-2rem)/2)] lg:basis-[calc((100%-4rem)/3)]"
+              className="flex shrink-0 basis-full snap-start flex-col sm:basis-[calc((100%-2rem)/2)] lg:basis-[calc((100%-4rem)/3)]"
             >
-              <div className="relative aspect-[4/3] overflow-hidden rounded-3xl border">
-                <Image
-                  src={service.photo}
-                  alt={service.hasOwnPhoto ? service.name : ""}
-                  fill
-                  sizes="(min-width: 1024px) 400px, (min-width: 640px) 50vw, 85vw"
-                  loading={index < 3 ? "eager" : "lazy"}
-                  className="object-cover"
-                />
-              </div>
-              <h3 className="mt-4 text-2xl font-semibold">{service.name}</h3>
-              <p className="mt-1 text-base leading-snug">{service.description}</p>
-              <div className="mt-auto flex items-baseline justify-between gap-4 pt-4">
-                <span>{formatDuration(service.durationMinutes)}</span>
-                <span className="text-2xl font-semibold">{formatPriceCents(service.priceCents)}</span>
-              </div>
+              <ServiceCard service={service} eager={index < 3} />
             </li>
           ))}
         </ul>

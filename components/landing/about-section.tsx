@@ -12,7 +12,7 @@ function ArchPortrait() {
           <div className="relative aspect-[3/4] overflow-hidden rounded-t-[14rem] rounded-b-[1.5rem] border-4 border-background">
             <Image
               src="/sobre-nosotros.jpg"
-              alt="Profesional de Morpho Lash"
+              alt="Jimena, lashista de Morpho Lash"
               fill
               sizes="(min-width: 480px) 420px, 90vw"
               className="object-cover"

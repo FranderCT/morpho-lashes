@@ -1,5 +1,8 @@
+"use client";
+
 import { Home } from "lucide-react";
 import Link from "next/link";
+import { Fragment } from "react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -28,7 +31,7 @@ export function PageBreadcrumb({
           </BreadcrumbLink>
         </BreadcrumbItem>
         {items.map((item) => (
-          <span key={item.label} className="contents">
+          <Fragment key={item.label}>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
               {item.href ? (
@@ -37,7 +40,7 @@ export function PageBreadcrumb({
                 <BreadcrumbPage>{item.label}</BreadcrumbPage>
               )}
             </BreadcrumbItem>
-          </span>
+          </Fragment>
         ))}
       </BreadcrumbList>
     </Breadcrumb>

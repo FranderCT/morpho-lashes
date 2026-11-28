@@ -5,26 +5,26 @@ import { buttonVariants } from "@/components/ui/button-variants";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "#servicios", label: "Servicios" },
-  { href: "#sobre-nosotros", label: "Sobre nosotros" },
-  { href: "#contacto", label: "Contacto" },
+  { href: "/servicios", label: "Servicios" },
+  { href: "/#sobre-nosotros", label: "Sobre nosotros" },
+  { href: "/#contacto", label: "Contacto" },
 ];
 
-/** Barra fija de la landing. «Agendar cita» siempre visible; en móvil el resto va en el menú hamburguesa. */
+/** Barra fija de las páginas públicas. «Agendar cita» siempre visible; en móvil el resto va en el menú hamburguesa. */
 export function SiteHeader() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background">
       <div className="mx-auto flex w-full max-w-[84rem] items-center gap-1 px-4 min-[360px]:gap-2 sm:px-6 md:gap-6 lg:px-12">
-        <a href="#inicio" className="mr-auto py-6">
+        <Link href="/" className="mr-auto py-6">
           <Logo variant="horizontal" className="w-28 min-[375px]:w-32 min-[390px]:w-36 sm:w-44 lg:w-56" />
-        </a>
+        </Link>
         <nav aria-label="Principal" className="max-md:hidden">
           <ul className="flex gap-6 lg:gap-10">
             {LINKS.map((link) => (
               <li key={link.href}>
-                <a href={link.href} className="text-lg underline-offset-8 hover:underline lg:text-xl">
+                <Link href={link.href} className="text-lg underline-offset-8 hover:underline lg:text-xl">
                   {link.label}
-                </a>
+                </Link>
               </li>
             ))}
           </ul>

@@ -5,7 +5,7 @@
 export const SITE = {
   /** Texto de «Sobre nosotros». Separa los párrafos con una línea en blanco. */
   about:
-    "Durante estos 4 años como profesional en la belleza he aprendido que la belleza va más allá de lo estético, es confianza, seguridad y amor propio.",
+    "Hola, soy Jimena, lashista profesional desde hace 4 años.\n\nEn este tiempo he aprendido que la belleza va más allá de lo estético: es confianza, seguridad y amor propio.",
   /** Número con código de país, p. ej. "+506 0000 0000". */
   whatsapp: "+506 6225 3132",
   /** Usuario de Instagram, sin @. */
@@ -14,5 +14,4 @@ export const SITE = {
   /** Enlace al punto exacto en el mapa. */
   mapUrl:
     "https://maps.apple.com/place?address=Calle+4%2C+Liberia%2C+Costa+Rica&coordinate=10.628404%2C-85.439117&name=Ubicaci%C3%B3n+marcada",
-  hours: "",
 };

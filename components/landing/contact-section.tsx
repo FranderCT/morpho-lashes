@@ -14,13 +14,12 @@ export function ContactSection() {
       href: SITE.instagram ? `https://instagram.com/${SITE.instagram}` : undefined,
     },
     { label: "Dirección", value: SITE.address, href: SITE.mapUrl || undefined },
-    { label: "Horario", value: SITE.hours },
   ];
 
   return (
     <section id="contacto" className="scroll-mt-28 border-t py-16 md:py-24">
       <h2 className="text-4xl tracking-tight sm:text-5xl">Contacto</h2>
-      <dl className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      <dl className="mt-8 grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
         {items.map((item) => (
           <div key={item.label}>
             <dt className="text-xl font-semibold">{item.label}</dt>

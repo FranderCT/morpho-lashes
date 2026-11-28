@@ -4,6 +4,7 @@ import { useMemo, useState, useSyncExternalStore } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, ChevronLeft, ChevronRight, Plus, X } from "lucide-react";
 import { ImportScheduleDialog } from "@/components/import-schedule-dialog";
+import { PageBreadcrumb } from "@/components/page-breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useIsMobile } from "@/hooks/use-mobile";
@@ -172,6 +173,7 @@ export default function AppointmentsPage() {
 
   return (
     <div className="flex flex-col gap-4">
+      <PageBreadcrumb items={[{ label: "Citas" }]} />
       <h1 className="sr-only">Citas</h1>
 
       {/* Barra estilo Google Calendar */}

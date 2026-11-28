@@ -3,33 +3,13 @@
 import { useEffect, useRef } from "react";
 
 /*
- * Fondo animado del hero: unas pocas mariposas morpho (azul iridiscente con borde oscuro) que vuelan alrededor del texto.
- * Coordenadas de las alas en unidades (1 ≈ envergadura de un lado); el cuerpo va en el eje Y, cabeza hacia -Y.
+ * Fondo animado del hero: unas pocas mariposas morpho en línea fina que vuelan alrededor del texto.
+ * Coordenadas de las alas en unidades (1 = envergadura de un lado); el cuerpo va en el eje Y, cabeza hacia -Y.
  */
-/** Silueta de cada ala: la delantera con la punta marcada y la trasera con el borde ondulado. */
-const WINGS = [
-  {
-    edge: "M.04-.14C.22-.56.62-.86 1.08-.78C1.1-.62.96-.52.94-.4C.92-.24.9-.1.76.02C.52.09.24.07.04.04Z",
-    blue: "M.05-.11C.22-.46.5-.67.82-.66C.9-.52.83-.37.81-.25C.79-.13.75-.07.68-.03C.46.04.22.04.05.02Z",
-  },
-  {
-    edge: "M.04 0C.3-.02.66.04.76.2Q.86.34.74.42Q.79.56.62.6Q.61.75.45.72Q.34.83.24.68C.12.54.06.34.04.16Z",
-    blue: "M.05.03C.3.01.56.07.64.21C.7.34.62.47.49.55C.37.64.24.6.18.49C.1.37.07.24.05.13Z",
-  },
-];
-const VEINS = "M.06-.09C.28-.34.48-.47.74-.54M.07-.05C.32-.19.52-.22.74-.2M.07.08C.26.14.42.24.52.4";
-/** Puntos blancos del borde: x, y, radio. */
-const SPOTS = [
-  [0.95, -0.7, 0.024],
-  [0.89, -0.54, 0.02],
-  [0.87, -0.39, 0.017],
-  [0.85, -0.23, 0.015],
-  [0.71, 0.32, 0.016],
-  [0.65, 0.48, 0.016],
-  [0.53, 0.63, 0.015],
-  [0.37, 0.68, 0.014],
-];
-const DARK = "#1c120e";
+const FOREWING = "M.04-.12C.25-.62.72-.8 1-.68C1.02-.4.86-.08.58.02C.38.08.16.05.04.02Z";
+const HINDWING = "M.04.02C.34 0 .72.13.69.4C.66.66.43.77.27.62C.14.49.07.28.04.14Z";
+/** Nervaduras curvas, con la misma curva de una pestaña. */
+const VEINS = "M.08-.1C.28-.36.52-.5.8-.56M.09-.05C.34-.2.55-.23.76-.22M.09.1C.26.16.42.27.5.44";
 
 type Butterfly = {
   x: number;
@@ -54,7 +34,7 @@ function createFlock(width: number, height: number): Butterfly[] {
     // Repartidas a los lados para no arrancar encima del título.
     const left = i % 2 === 0;
     const depth = i / (count - 1);
-    const base = width < 640 ? 16 : 24;
+    const base = width < 640 ? 13 : 18;
     return {
       x: width * (left ? 0.04 + Math.random() * 0.2 : 0.76 + Math.random() * 0.2),
       y: height * (0.12 + ((i + Math.random() * 0.6) / count) * 0.76),
@@ -75,13 +55,11 @@ export function HeroButterflies() {
     const ctx = canvas?.getContext("2d");
     if (!canvas || !ctx) return;
 
-    const wings = WINGS.map(({ edge, blue }) => ({ edge: new Path2D(edge), blue: new Path2D(blue) }));
+    const wings = [new Path2D(FOREWING), new Path2D(HINDWING)];
     const veins = new Path2D(VEINS);
-    const spots = new Path2D();
-    for (const [x, y, radius] of SPOTS) {
-      spots.moveTo(x + radius, y);
-      spots.arc(x, y, radius, 0, Math.PI * 2);
-    }
+    const styles = getComputedStyle(canvas);
+    const main = styles.getPropertyValue("--brand-main").trim();
+    const sub = styles.getPropertyValue("--brand-sub").trim();
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
 
     let width = 0;
@@ -123,7 +101,7 @@ export function HeroButterflies() {
 
     function draw(ctx: CanvasRenderingContext2D, b: Butterfly) {
       // Se desvanecen al pasar por encima del texto para no estorbar la lectura.
-      const alpha = (0.65 + b.depth * 0.35) * (0.18 + 0.82 * clamp((textDistance(b) - 0.6) / 0.5));
+      const alpha = (0.35 + b.depth * 0.45) * (0.2 + 0.8 * clamp((textDistance(b) - 0.6) / 0.5));
       // Aleteo visto desde arriba: las alas se estrechan al subir.
       const open = 0.18 + 0.82 * Math.abs(Math.cos(b.flap / 2));
       const s = b.size;
@@ -131,51 +109,41 @@ export function HeroButterflies() {
       ctx.save();
       ctx.translate(b.x, b.y);
       ctx.rotate(b.heading + Math.PI / 2);
-      ctx.globalAlpha = alpha;
+      ctx.strokeStyle = main;
+      ctx.fillStyle = sub;
       ctx.lineCap = "round";
 
       for (const side of [-1, 1]) {
         // Se transforma el trazo y no el contexto para que el grosor de línea no se deforme.
         const matrix = new DOMMatrix().scale(side * open * s, s);
-        const place = (source: Path2D) => {
-          const path = new Path2D();
-          path.addPath(source, matrix);
-          return path;
-        };
-        // Iridiscencia: el brillo se desplaza por el ala según el aleteo.
-        const shine = ctx.createRadialGradient(
-          side * s * open * (0.25 + 0.4 * open), -s * 0.3, 0,
-          side * s * open * 0.35, -s * 0.1, s * 0.95,
-        );
-        shine.addColorStop(0, open > 0.6 ? "#9beaff" : "#4fb4ff");
-        shine.addColorStop(0.4, "#1595ff");
-        shine.addColorStop(1, "#0a35b0");
-
         for (const wing of wings) {
-          ctx.fillStyle = DARK;
-          ctx.fill(place(wing.edge));
-          ctx.fillStyle = shine;
-          ctx.fill(place(wing.blue));
+          const path = new Path2D();
+          path.addPath(wing, matrix);
+          ctx.globalAlpha = alpha * 0.22;
+          ctx.fill(path);
+          ctx.globalAlpha = alpha;
+          ctx.lineWidth = 1.1;
+          ctx.stroke(path);
         }
-        ctx.strokeStyle = "rgb(6 20 70 / 40%)";
+        const detail = new Path2D();
+        detail.addPath(veins, matrix);
+        ctx.globalAlpha = alpha * 0.55;
         ctx.lineWidth = 0.8;
-        ctx.stroke(place(veins));
-        ctx.fillStyle = "#ffffff";
-        ctx.fill(place(spots));
+        ctx.stroke(detail);
       }
 
       // Cuerpo y antenas.
-      ctx.strokeStyle = DARK;
-      ctx.lineWidth = Math.max(1.8, s * 0.09);
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = Math.max(1.6, s * 0.07);
       ctx.beginPath();
       ctx.moveTo(0, -s * 0.2);
-      ctx.lineTo(0, s * 0.34);
+      ctx.lineTo(0, s * 0.32);
       ctx.stroke();
       ctx.lineWidth = 0.9;
       ctx.beginPath();
       for (const side of [-1, 1]) {
         ctx.moveTo(0, -s * 0.2);
-        ctx.quadraticCurveTo(side * s * 0.05, -s * 0.5, side * s * 0.24, -s * 0.64);
+        ctx.quadraticCurveTo(side * s * 0.05, -s * 0.5, side * s * 0.24, -s * 0.62);
       }
       ctx.stroke();
       ctx.restore();

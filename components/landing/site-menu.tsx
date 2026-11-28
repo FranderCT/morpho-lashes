@@ -15,7 +15,7 @@ import {
 
 const ITEM = "flex min-h-14 items-center rounded-xl px-4 text-2xl hover:bg-muted";
 
-/** Menú hamburguesa de la landing en móvil: las opciones secundarias a «Agendar cita». */
+/** Menú hamburguesa de las páginas públicas en móvil: las opciones secundarias a «Agendar cita». */
 export function SiteMenu({ links }: { links: Array<{ href: string; label: string }> }) {
   const [open, setOpen] = useState(false);
   const close = () => setOpen(false);
@@ -40,9 +40,9 @@ export function SiteMenu({ links }: { links: Array<{ href: string; label: string
           <ul className="flex flex-col gap-1">
             {links.map((link) => (
               <li key={link.href}>
-                <a href={link.href} onClick={close} className={ITEM}>
+                <Link href={link.href} onClick={close} className={ITEM}>
                   {link.label}
-                </a>
+                </Link>
               </li>
             ))}
             <li className="mt-2 border-t pt-2">

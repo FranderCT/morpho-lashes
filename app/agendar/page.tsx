@@ -5,6 +5,7 @@ import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarX, ChevronLeft, ChevronRight } from "lucide-react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
+import { PageBreadcrumb } from "@/components/page-breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/useSession";
@@ -52,8 +53,9 @@ export default function AgendarPage() {
 
   return (
     <>
-      <main className="flex-1 px-4 pt-6 pb-12 md:px-6">
+      <main className="flex-1 px-4 pt-4 pb-12 md:px-6">
         <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
+          <PageBreadcrumb home={{ label: "Inicio", href: "/" }} items={[{ label: "Agendar cita" }]} />
           <div>
             <h1 className="text-2xl font-normal tracking-tight">Agenda tu cita</h1>
             <p className="text-sm text-muted-foreground">
