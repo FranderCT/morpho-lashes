@@ -1,4 +1,4 @@
-import { Bot, CalendarDays, Home, Users, type LucideIcon } from "lucide-react";
+import { Bot, CalendarDays, Home, ReceiptText, Users, type LucideIcon } from "lucide-react";
 import { LashIcon } from "@/components/icons/lash-icon";
 import type { Role } from "@/lib/roles";
 
@@ -22,6 +22,7 @@ export const navGroups: NavGroup[] = [
     items: [
       { href: "/dashboard/appointments", label: "Citas", icon: CalendarDays },
       { href: "/dashboard/services", label: "Servicios", icon: LashIcon },
+      { href: "/dashboard/billing", label: "Facturación", icon: ReceiptText },
     ],
   },
   {
@@ -43,7 +44,7 @@ export function navGroupsForRole(role: Role | undefined): NavGroup[] {
 }
 
 /** Barra inferior en móvil: solo lo de uso diario. El resto queda en el menú lateral. */
-const MOBILE_HREFS = ["/dashboard", "/dashboard/appointments", "/dashboard/services"];
+const MOBILE_HREFS = ["/dashboard", "/dashboard/appointments", "/dashboard/billing", "/dashboard/services"];
 export const mobileNavItems = MOBILE_HREFS.map(
   (href) => navGroups.flatMap((g) => g.items).find((i) => i.href === href)!,
 );

@@ -33,7 +33,11 @@ model User {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
+  /// Cuándo se le avisó que ya tiene descuento por fidelidad (null = sin aviso)
+  loyaltyNotifiedAt DateTime?
+
   appointments AppointmentSlot[]
+  invoices     Invoice[]
 
   @@map("users")
 }
@@ -61,6 +65,7 @@ model ServiceType {
   deletedAt        DateTime?
 
   appointments AppointmentSlot[]
+  invoiceItems InvoiceItem[]
 
   @@map("service_types")
 }
@@ -83,6 +88,72 @@ model AppointmentSlot {
 
   @@index([idCustomer])
   @@map("appointment_slots")
+}
+
+enum PaymentMethod {
+  CASH
+  SINPE
+  CARD
+  TRANSFER
+}
+
+enum InvoiceStatus {
+  PAID
+  VOIDED
+}
+
+/// Comprobante interno de cobro (no es factura electrónica de Hacienda).
+model Invoice {
+  idInvoice        String        @id @default(uuid())
+  number           Int           @unique @default(autoincrement())
+  /// Null cuando se cobra sin elegir clienta
+  idCustomer       String?
+  customer         User?         @relation(fields: [idCustomer], references: [idUser])
+  /// Copia del nombre al momento de cobrar (o el que se escribió sin clienta registrada)
+  customerName     String?
+  subtotalCents    Int
+  discountPercent  Int           @default(0)
+  discountCents    Int           @default(0)
+  totalCents       Int
+  paymentMethod    PaymentMethod
+  paymentReference String?
+  notes            String?
+  status           InvoiceStatus @default(PAID)
+  createdById      String
+  createdAt        DateTime      @default(now())
+  voidedAt         DateTime?
+
+  items InvoiceItem[]
+
+  @@index([idCustomer])
+  @@index([createdAt])
+  @@map("invoices")
+}
+
+model InvoiceItem {
+  idItem      String      @id @default(uuid())
+  idInvoice   String
+  invoice     Invoice     @relation(fields: [idInvoice], references: [idInvoice], onDelete: Cascade)
+  idService   String
+  service     ServiceType @relation(fields: [idService], references: [idService])
+  /// Nombre y precio quedan fijos aunque el catálogo cambie después
+  serviceName String
+  priceCents  Int
+
+  @@index([idInvoice])
+  @@map("invoice_items")
+}
+
+/// Ajustes del estudio editables desde el panel (una sola fila, id = 1).
+model StudioSettings {
+  id                     Int      @id @default(1)
+  /// Servicios pagados necesarios para ganar el descuento
+  loyaltyThreshold       Int      @default(4)
+  /// 0 desactiva el descuento
+  loyaltyDiscountPercent Int      @default(10)
+  updatedAt              DateTime @updatedAt
+
+  @@map("studio_settings")
 }
 
 /// Cliente OAuth registrado por DCR (Claude y otros hosts MCP).

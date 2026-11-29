@@ -35,6 +35,9 @@ export function SearchInput({
             : "pl-9"
         }
         placeholder={placeholder}
+        aria-label={placeholder}
+        // Dentro de un formulario, Enter al buscar no debe enviarlo.
+        onKeyDown={(e) => e.key === "Enter" && e.preventDefault()}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       />

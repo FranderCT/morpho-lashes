@@ -81,6 +81,7 @@ export const config = {
     "/api/users",
     "/api/users/:path*",
     "/api/assistant/:path*",
+    "/api/billing/:path*",
     "/api/appointments",
     "/api/appointments/:path*",
     "/api/services",

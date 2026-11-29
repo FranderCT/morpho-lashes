@@ -5,10 +5,18 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { ServiceCard, type ServiceCardData } from "@/components/landing/service-card";
 import { Button } from "@/components/ui/button";
 
-/** Carrusel de servicios: se desliza con el dedo, el trackpad, el teclado o las flechas. */
+const AUTOPLAY_MS = 3500;
+
+/**
+ * Carrusel de servicios: avanza solo una tarjeta a la vez y también se desliza con el dedo, el trackpad,
+ * el teclado o las flechas. Se detiene mientras se usa y si el sistema pide reducir el movimiento.
+ */
 export function ServicesCarousel({ services }: { services: ServiceCardData[] }) {
   const trackRef = useRef<HTMLUListElement>(null);
   const [edges, setEdges] = useState({ start: true, end: false });
+  const [hovered, setHovered] = useState(false);
+  const [focused, setFocused] = useState(false);
+  const paused = hovered || focused;
 
   const updateEdges = useCallback(() => {
     const track = trackRef.current;
@@ -27,6 +35,23 @@ export function ServicesCarousel({ services }: { services: ServiceCardData[] }) 
     return () => observer.disconnect();
   }, [updateEdges]);
 
+  useEffect(() => {
+    if (paused) return;
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const timer = setInterval(() => {
+      const track = trackRef.current;
+      const card = track?.firstElementChild;
+      if (!track || !card || reducedMotion.matches) return;
+      if (track.scrollLeft + track.clientWidth >= track.scrollWidth - 1) {
+        track.scrollTo({ left: 0 });
+        return;
+      }
+      const gap = parseFloat(getComputedStyle(track).columnGap) || 0;
+      track.scrollBy({ left: card.getBoundingClientRect().width + gap });
+    }, AUTOPLAY_MS);
+    return () => clearInterval(timer);
+  }, [paused]);
+
   function move(direction: 1 | -1) {
     const track = trackRef.current;
     if (!track) return;
@@ -35,7 +60,14 @@ export function ServicesCarousel({ services }: { services: ServiceCardData[] }) 
   }
 
   return (
-    <div aria-roledescription="carrusel">
+    <div
+      aria-roledescription="carrusel"
+      onPointerEnter={() => setHovered(true)}
+      onPointerLeave={() => setHovered(false)}
+      // Solo el foco de teclado detiene el avance; un clic en las flechas no lo deja detenido.
+      onFocus={(event) => setFocused(event.target.matches(":focus-visible"))}
+      onBlur={() => setFocused(false)}
+    >
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-4xl tracking-tight sm:text-5xl">Servicios</h2>
         {services.length > 0 && (

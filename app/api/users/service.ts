@@ -1,7 +1,9 @@
 import { randomBytes } from "node:crypto";
 import bcrypt from "bcryptjs";
+import { after } from "next/server";
 import { signJwt } from "@/lib/jwt";
 import type { GoogleProfile } from "@/lib/google-oauth";
+import { sendWelcomeEmail } from "@/modules/mail/service";
 import {
   createUser,
   findAnyUserByEmail,
@@ -72,6 +74,8 @@ export async function createStaffOrClient(input: CreateUserInput) {
     role: input.role,
     passwordHash,
   });
+  // El correo sale después de responder: un fallo de envío nunca frena el registro.
+  if (user.role === "CLIENT") after(() => sendWelcomeEmail(user));
 
   return { user };
 }
@@ -139,6 +143,8 @@ export async function signInWithGoogle(
       avatarUrl: profile.avatarUrl,
       role: "CLIENT",
     });
+    const created = user;
+    after(() => sendWelcomeEmail(created));
   }
 
   return { user, token: await issueToken(user) };
