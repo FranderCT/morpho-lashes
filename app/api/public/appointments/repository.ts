@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { findActiveServiceById } from "@/app/api/services/repository";
 import { SLOT_HOLD_MS } from "@/modules/appointments/hold";
+import { sendBookingEmails } from "@/modules/appointments/booking-emails";
 import { notifyAppointmentsChanged } from "@/modules/appointments/notify";
 import type { BookSlotInput } from "./schema";
 
@@ -141,5 +142,6 @@ export async function bookSlot(
   }
 
   notifyAppointmentsChanged();
+  sendBookingEmails(idSlot);
   return { ok: true as const };
 }

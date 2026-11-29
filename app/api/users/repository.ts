@@ -74,3 +74,11 @@ export async function claimWelcomeEmail(idUser: string) {
 export function releaseWelcomeEmail(idUser: string) {
   return prisma.user.updateMany({ where: { idUser }, data: { welcomeEmailSentAt: null } });
 }
+
+/** Equipo activo (super admin y admin): recibe los avisos del estudio. */
+export function listStaff() {
+  return prisma.user.findMany({
+    where: { role: { in: ["SUPER_ADMIN", "ADMIN"] }, deletedAt: null },
+    select: { email: true, fullName: true },
+  });
+}

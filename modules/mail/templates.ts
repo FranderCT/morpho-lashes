@@ -28,6 +28,8 @@ type Content = {
   paragraphs: string[];
   /** Dato destacado en grande (p. ej. el porcentaje). */
   highlight?: { value: string; caption: string };
+  /** Datos en filas «etiqueta: valor» (p. ej. los de una cita). */
+  details?: { label: string; value: string }[];
   action: { label: string; path: string };
 };
 
@@ -53,6 +55,22 @@ function render(content: Content) {
        </table>`
     : "";
 
+  const details = content.details?.length
+    ? `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin:8px 0 24px;border:1px solid #e8ddd6;border-radius:20px;border-collapse:separate;">
+         <tr><td style="padding:8px 20px;">
+           <table role="presentation" width="100%" cellpadding="0" cellspacing="0">${content.details
+             .map(
+               ({ label, value }, index) =>
+                 `<tr><td align="left" style="padding:12px 0;text-align:left;${index ? "border-top:1px solid #efe6e0;" : ""}">
+                    <div style="font-size:13px;line-height:18px;color:${BRAND_SUB};">${escapeHtml(label)}</div>
+                    <div style="font-size:16px;line-height:24px;color:#1f1612;word-break:break-word;">${escapeHtml(value)}</div>
+                  </td></tr>`,
+             )
+             .join("")}</table>
+         </td></tr>
+       </table>`
+    : "";
+
   const html = `<!doctype html>
 <html lang="es">
 <head>
@@ -74,6 +92,7 @@ function render(content: Content) {
         <h1 style="margin:0 0 16px;font-size:30px;line-height:38px;font-weight:500;color:${BRAND_MAIN};">${escapeHtml(content.title)}</h1>
         ${paragraphs}
         ${highlight}
+        ${details}
         <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px auto 8px;">
           <tr><td align="center" style="border-radius:999px;background-color:${BRAND_MAIN};">
             <a href="${actionUrl}" style="display:inline-block;padding:14px 32px;font-size:16px;font-weight:500;color:#ffffff;text-decoration:none;border-radius:999px;">${escapeHtml(content.action.label)}</a>
@@ -99,6 +118,7 @@ function render(content: Content) {
     content.title,
     ...content.paragraphs,
     content.highlight ? `${content.highlight.value} ${content.highlight.caption}` : null,
+    content.details?.map(({ label, value }) => `${label}: ${value}`).join("\n"),
     `${content.action.label}: ${actionUrl}`,
     `WhatsApp ${SITE.whatsapp} · Instagram @${SITE.instagram} · ${SITE.address}`,
   ]
@@ -129,5 +149,51 @@ export function loyaltyTemplate(name: string | null, discountPercent: number) {
     paragraphs: ["Por tu fidelidad, desde tu próxima visita tienes un descuento en Morpho Lash."],
     highlight: { value: `${discountPercent}%`, caption: "de descuento en tus próximas citas" },
     action: { label: "Agendar mi cita", path: "/agendar" },
+  });
+}
+
+export type BookingDetails = {
+  /** Fecha y hora ya formateadas en hora de Costa Rica. */
+  when: string;
+  service: string | null;
+  customerName: string;
+  customerEmail: string | null;
+  customerPhone: string | null;
+  notes: string | null;
+};
+
+/** Para la clienta: su cita quedó confirmada. */
+export function bookingConfirmedTemplate(name: string | null, booking: BookingDetails) {
+  return render({
+    subject: `Tu cita está confirmada: ${booking.when}`,
+    preheader: "Te esperamos en Morpho Lash.",
+    title: name ? `¡Listo, ${name}!` : "¡Listo!",
+    paragraphs: ["Tu cita está confirmada. Estos son los datos:"],
+    details: [
+      { label: "Fecha y hora", value: booking.when },
+      { label: "Servicio", value: booking.service ?? "Por acordar por WhatsApp" },
+      { label: "Lugar", value: SITE.address },
+    ],
+    action: { label: "Ver horarios", path: "/agendar" },
+  });
+}
+
+/** Para el equipo (super admin y admin): alguien agendó. */
+export function newBookingTemplate(booking: BookingDetails) {
+  const optional = (label: string, value: string | null) => (value ? [{ label, value }] : []);
+  return render({
+    subject: `Nueva cita: ${booking.customerName.replace(/\s+/g, " ")}, ${booking.when}`,
+    preheader: `${booking.customerName} agendó una cita.`,
+    title: "Nueva cita agendada",
+    paragraphs: [`${booking.customerName} acaba de agendar.`],
+    details: [
+      { label: "Fecha y hora", value: booking.when },
+      { label: "Servicio", value: booking.service ?? "Sin elegir" },
+      { label: "Clienta", value: booking.customerName },
+      ...optional("Teléfono", booking.customerPhone),
+      ...optional("Correo", booking.customerEmail),
+      ...optional("Notas", booking.notes),
+    ],
+    action: { label: "Ver en el panel", path: "/dashboard/appointments" },
   });
 }

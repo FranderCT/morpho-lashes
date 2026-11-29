@@ -1,5 +1,11 @@
 import { sendMail } from "./brevo";
-import { loyaltyTemplate, welcomeTemplate } from "./templates";
+import {
+  bookingConfirmedTemplate,
+  loyaltyTemplate,
+  newBookingTemplate,
+  welcomeTemplate,
+  type BookingDetails,
+} from "./templates";
 
 type Recipient = { email: string; fullName: string | null };
 
@@ -18,4 +24,12 @@ export function sendWelcomeEmail(recipient: Recipient) {
 
 export function sendLoyaltyEmail(recipient: Recipient, discountPercent: number) {
   return send(recipient, loyaltyTemplate(firstName(recipient), discountPercent));
+}
+
+export function sendBookingConfirmedEmail(recipient: Recipient, booking: BookingDetails) {
+  return send(recipient, bookingConfirmedTemplate(firstName(recipient), booking));
+}
+
+export function sendNewBookingEmail(recipient: Recipient, booking: BookingDetails) {
+  return send(recipient, newBookingTemplate(booking));
 }
