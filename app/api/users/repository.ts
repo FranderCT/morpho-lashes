@@ -46,3 +46,31 @@ export function softDeleteUser(idUser: string) {
     data: { deletedAt: new Date() },
   });
 }
+
+/** Clientas activas a las que todavía no les ha llegado la bienvenida. */
+const pendingWelcome = { role: "CLIENT", deletedAt: null, welcomeEmailSentAt: null } as const;
+
+export function listPendingWelcome(take: number, idUser?: string) {
+  return prisma.user.findMany({
+    where: { ...pendingWelcome, idUser },
+    orderBy: { createdAt: "asc" },
+    take,
+  });
+}
+
+export function countPendingWelcome() {
+  return prisma.user.count({ where: pendingWelcome });
+}
+
+/** Marca la bienvenida como enviada; true solo para quien la marcó primero (evita correos repetidos). */
+export async function claimWelcomeEmail(idUser: string) {
+  const result = await prisma.user.updateMany({
+    where: { idUser, welcomeEmailSentAt: null },
+    data: { welcomeEmailSentAt: new Date() },
+  });
+  return result.count > 0;
+}
+
+export function releaseWelcomeEmail(idUser: string) {
+  return prisma.user.updateMany({ where: { idUser }, data: { welcomeEmailSentAt: null } });
+}

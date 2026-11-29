@@ -5,13 +5,17 @@ import { signJwt } from "@/lib/jwt";
 import type { GoogleProfile } from "@/lib/google-oauth";
 import { sendWelcomeEmail } from "@/modules/mail/service";
 import {
+  claimWelcomeEmail,
+  countPendingWelcome,
   createUser,
   findAnyUserByEmail,
   findAnyUserByGoogleId,
   findAnyUserByUsername,
   findUserByEmail,
   findUserById,
+  listPendingWelcome,
   listUsers as listUsersRepository,
+  releaseWelcomeEmail,
   softDeleteUser,
   updateUser as updateUserRepository,
 } from "@/app/api/users/repository";
@@ -23,6 +27,10 @@ import type {
 } from "@/app/api/users/schema";
 
 const SALT_ROUNDS = 10;
+/** Tope por envío masivo: cabe en el tiempo de la función y en la cuota diaria de Brevo. */
+const WELCOME_BATCH = 50;
+/** Fallos seguidos que indican un problema general (configuración o cuota): no insistir. */
+const MAX_CONSECUTIVE_FAILURES = 3;
 
 type TokenUser = {
   idUser: string;
@@ -56,6 +64,35 @@ async function ensureAvailable(email: string, username: string, idUser?: string)
   );
 }
 
+type WelcomeRecipient = { idUser: string; email: string; fullName: string | null };
+
+/** Envía la bienvenida una sola vez; si falla queda pendiente para reintentar desde el panel. */
+async function deliverWelcomeEmail(user: WelcomeRecipient) {
+  if (!(await claimWelcomeEmail(user.idUser))) return "ALREADY_SENT" as const;
+  if (await sendWelcomeEmail(user)) return "SENT" as const;
+  await releaseWelcomeEmail(user.idUser);
+  return "FAILED" as const;
+}
+
+/** Envía la bienvenida a las clientas pendientes (o solo a una). */
+export async function sendPendingWelcomeEmails(idUser?: string) {
+  const pending = await listPendingWelcome(WELCOME_BATCH, idUser);
+  let sent = 0;
+  let failed = 0;
+  let streak = 0;
+
+  // De una en una para no chocar con los límites de Brevo.
+  for (const user of pending) {
+    const result = await deliverWelcomeEmail(user);
+    if (result === "SENT") sent++;
+    if (result === "FAILED") failed++;
+    streak = result === "FAILED" ? streak + 1 : 0;
+    if (streak >= MAX_CONSECUTIVE_FAILURES) break;
+  }
+
+  return { sent, failed, remaining: await countPendingWelcome() };
+}
+
 export async function registerUser(input: RegisterInput) {
   return createStaffOrClient({ ...input, role: "CLIENT" });
 }
@@ -75,7 +112,7 @@ export async function createStaffOrClient(input: CreateUserInput) {
     passwordHash,
   });
   // El correo sale después de responder: un fallo de envío nunca frena el registro.
-  if (user.role === "CLIENT") after(() => sendWelcomeEmail(user));
+  if (user.role === "CLIENT") after(() => deliverWelcomeEmail(user));
 
   return { user };
 }
@@ -144,7 +181,7 @@ export async function signInWithGoogle(
       role: "CLIENT",
     });
     const created = user;
-    after(() => sendWelcomeEmail(created));
+    after(() => deliverWelcomeEmail(created));
   }
 
   return { user, token: await issueToken(user) };

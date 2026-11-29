@@ -33,6 +33,8 @@ model User {
   updatedAt    DateTime  @updatedAt
   deletedAt    DateTime?
 
+  /// Cuándo se le envió el correo de bienvenida (null = pendiente)
+  welcomeEmailSentAt DateTime?
   /// Cuándo se le avisó que ya tiene descuento por fidelidad (null = sin aviso)
   loyaltyNotifiedAt DateTime?
 

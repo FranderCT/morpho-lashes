@@ -43,7 +43,8 @@ export default function AgendarPage() {
 }
 
 function Horarios() {
-  const [weekStart, setWeekStart] = useState(() => getMondayOfWeek(new Date()));
+  // null = la clienta no ha cambiado de semana: se muestra la primera que tenga horarios.
+  const [chosenWeek, setChosenWeek] = useState<Date | null>(null);
   const { data: sessionUser, isLoading: sessionLoading } = useSession();
   const { service, query } = useSelectedService();
 
@@ -52,6 +53,12 @@ function Horarios() {
     queryFn: fetchAvailableSlots,
   });
 
+  // Los horarios llegan ordenados y solo futuros: si esta semana tiene, el primero cae en ella.
+  const firstStart = slots?.[0]?.startAt;
+  const weekStart = useMemo(
+    () => chosenWeek ?? getMondayOfWeek(firstStart ? new Date(firstStart) : new Date()),
+    [chosenWeek, firstStart],
+  );
   const weekEnd = useMemo(() => addDays(weekStart, 7), [weekStart]);
   const weekSlots = useMemo(
     () =>
@@ -95,7 +102,7 @@ function Horarios() {
                 size="icon"
                 className="rounded-full"
                 aria-label="Semana anterior"
-                onClick={() => setWeekStart((current) => addDays(current, -7))}
+                onClick={() => setChosenWeek(addDays(weekStart, -7))}
               >
                 <ChevronLeft />
               </Button>
@@ -103,7 +110,7 @@ function Horarios() {
                 type="button"
                 variant="outline"
                 className="rounded-full px-4"
-                onClick={() => setWeekStart(getMondayOfWeek(new Date()))}
+                onClick={() => setChosenWeek(null)}
               >
                 Hoy
               </Button>
@@ -113,7 +120,7 @@ function Horarios() {
                 size="icon"
                 className="rounded-full"
                 aria-label="Semana siguiente"
-                onClick={() => setWeekStart((current) => addDays(current, 7))}
+                onClick={() => setChosenWeek(addDays(weekStart, 7))}
               >
                 <ChevronRight />
               </Button>

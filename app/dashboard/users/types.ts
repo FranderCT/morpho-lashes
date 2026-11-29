@@ -10,10 +10,14 @@ export type User = {
   phone: string | null;
   googleId: string | null;
   hasPassword: boolean;
+  welcomeEmailSentAt: string | null;
   createdAt: string;
   updatedAt: string;
   deletedAt: string | null;
 };
+
+/** La bienvenida es solo para clientas. */
+export const isWelcomePending = (user: User) => user.role === "CLIENT" && !user.welcomeEmailSentAt;
 
 export const errorMessages: Record<string, string> = {
   CANNOT_DEMOTE_SELF: "No puedes quitarte el rol de super admin a ti mismo.",

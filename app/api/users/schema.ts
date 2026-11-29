@@ -40,6 +40,9 @@ export const updateUserSchema = z
     message: "Debes enviar al menos un campo.",
   });
 
+/** Sin `idUser` se envía a todas las clientas pendientes. */
+export const welcomeEmailSchema = z.object({ idUser: z.uuid().optional() });
+
 export type RegisterInput = z.infer<typeof registerSchema>;
 export type CreateUserInput = z.infer<typeof createUserSchema>;
 export type LoginInput = z.infer<typeof loginSchema>;

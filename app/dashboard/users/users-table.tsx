@@ -1,6 +1,6 @@
 "use client";
 
-import { Pencil, Trash2 } from "lucide-react";
+import { Mail, Pencil, Trash2 } from "lucide-react";
 import { RowActions, type RowAction } from "@/components/row-actions";
 import { gtCell, gtHead, gtHeadRow, gtHeader, gtRow } from "@/components/google-table";
 import { UserAvatar, AVATAR_TONE, getInitials } from "@/components/user-avatar";
@@ -8,17 +8,18 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { fullDateFormatter } from "@/lib/format-date";
 import { roleLabels } from "@/lib/roles";
 import { cn } from "@/lib/utils";
-import type { User } from "./types";
+import { isWelcomePending, type User } from "./types";
 
 type UsersTableProps = {
   users: User[];
   currentUserId?: string;
   onEdit: (user: User) => void;
   onDelete: (user: User) => void;
+  onSendWelcome: (user: User) => void;
 };
 
 /** Tabla de usuarios estilo Google: nombre y correo juntos, rol en texto. */
-export function UsersTable({ users, currentUserId, onEdit, onDelete }: UsersTableProps) {
+export function UsersTable({ users, currentUserId, onEdit, onDelete, onSendWelcome }: UsersTableProps) {
   return (
     <Table>
       <TableHeader className={gtHeader}>
@@ -37,6 +38,10 @@ export function UsersTable({ users, currentUserId, onEdit, onDelete }: UsersTabl
           const isCurrentUser = user.idUser === currentUserId;
           const name = user.fullName ?? user.username;
           const actions: RowAction[] = [{ label: "Editar", icon: Pencil, onClick: () => onEdit(user) }];
+          const welcomePending = isWelcomePending(user);
+          if (welcomePending) {
+            actions.push({ label: "Enviar bienvenida", icon: Mail, onClick: () => onSendWelcome(user) });
+          }
           if (!isCurrentUser) {
             actions.push({ label: "Eliminar", icon: Trash2, destructive: true, onClick: () => onDelete(user) });
           }
@@ -60,6 +65,11 @@ export function UsersTable({ users, currentUserId, onEdit, onDelete }: UsersTabl
                     </p>
                     <p className="truncate text-xs text-muted-foreground">{user.email}</p>
                     <p className="mt-0.5 text-xs text-muted-foreground md:hidden">{roleLabels[user.role]}</p>
+                    {welcomePending && (
+                      <p className="mt-0.5 flex items-center gap-1 text-xs text-muted-foreground">
+                        <Mail className="size-3" aria-hidden /> Bienvenida sin enviar
+                      </p>
+                    )}
                   </div>
                 </div>
               </TableCell>

@@ -4,16 +4,18 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, UserX } from "lucide-react";
+import { Mail, Plus, UserX } from "lucide-react";
 import { ListCard } from "@/components/list-card";
 import { PageHeader } from "@/components/page-header";
 import { SearchInput } from "@/components/search-input";
+import { Button } from "@/components/ui/button";
 import { buttonVariants } from "@/components/ui/button-variants";
 import { useSession } from "@/hooks/useSession";
 import { cn } from "@/lib/utils";
 import { DeleteUserDialog } from "./delete-user-dialog";
-import { fetchUsers, readUserResponse, type User } from "./types";
+import { fetchUsers, isWelcomePending, readUserResponse, type User } from "./types";
 import { UsersTable } from "./users-table";
+import { WelcomeEmailDialog, type WelcomeTarget } from "./welcome-email-dialog";
 
 /** Usuarios (solo SUPER_ADMIN). Lista estilo Google: buscador redondo y tabla en tarjeta con borde. */
 export default function UsersPage() {
@@ -22,11 +24,14 @@ export default function UsersPage() {
   const { data: sessionUser } = useSession();
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [search, setSearch] = useState("");
+  const [welcomeTarget, setWelcomeTarget] = useState<WelcomeTarget | null>(null);
 
   const { data: users = [], isLoading, error } = useQuery({
     queryKey: ["users"],
     queryFn: fetchUsers,
   });
+
+  const pendingWelcome = users.filter(isWelcomePending).length;
 
   const filteredUsers = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -54,12 +59,24 @@ export default function UsersPage() {
         title="Usuarios"
         size="md"
         actions={
-          <Link
-            href="/dashboard/users/new"
-            className={cn(buttonVariants(), "h-10 rounded-full px-5 text-sm max-sm:col-span-2")}
-          >
-            <Plus /> Nuevo usuario
-          </Link>
+          <>
+            {pendingWelcome > 0 && (
+              <Button
+                type="button"
+                variant="outline"
+                className="h-10 rounded-full px-4 text-sm max-sm:col-span-2"
+                onClick={() => setWelcomeTarget({ count: pendingWelcome })}
+              >
+                <Mail /> Enviar bienvenidas ({pendingWelcome})
+              </Button>
+            )}
+            <Link
+              href="/dashboard/users/new"
+              className={cn(buttonVariants(), "h-10 rounded-full px-5 text-sm max-sm:col-span-2")}
+            >
+              <Plus /> Nuevo usuario
+            </Link>
+          </>
         }
       />
 
@@ -89,8 +106,11 @@ export default function UsersPage() {
             deleteMutation.reset();
             setUserToDelete(user);
           }}
+          onSendWelcome={(user) => setWelcomeTarget({ count: 1, user })}
         />
       </ListCard>
+
+      <WelcomeEmailDialog target={welcomeTarget} onClose={() => setWelcomeTarget(null)} />
 
       <DeleteUserDialog
         user={userToDelete}
