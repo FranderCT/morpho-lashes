@@ -1,6 +1,6 @@
 import { after } from "next/server";
 import { discountCentsFor, discountPercentFor } from "@/modules/billing/loyalty";
-import { sendLoyaltyEmail } from "@/modules/mail/service";
+import { sendLoyaltyEmail, sendThankYouEmail } from "@/modules/mail/service";
 import {
   claimLoyaltyNotice,
   clearLoyaltyNotice,
@@ -65,6 +65,11 @@ export async function registerInvoice(input: CreateInvoiceInput, createdById: st
       })),
     },
   });
+
+  // Agradecimiento por la visita (solo clientas registradas: son las que tienen correo).
+  if (customer) {
+    after(() => sendThankYouEmail(customer));
+  }
 
   // Aviso de fidelidad: una sola vez, cuando la clienta alcanza la meta.
   let loyaltyUnlocked = false;

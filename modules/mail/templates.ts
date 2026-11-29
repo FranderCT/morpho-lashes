@@ -30,12 +30,12 @@ type Content = {
   highlight?: { value: string; caption: string };
   /** Datos en filas «etiqueta: valor» (p. ej. los de una cita). */
   details?: { label: string; value: string }[];
-  action: { label: string; path: string };
+  action?: { label: string; path: string };
 };
 
 function render(content: Content) {
   const base = publicUrl();
-  const actionUrl = `${base}${content.action.path}`;
+  const actionUrl = content.action ? `${base}${content.action.path}` : null;
   const whatsappUrl = `https://wa.me/${SITE.whatsapp.replace(/\D/g, "")}`;
   const instagramUrl = `https://instagram.com/${SITE.instagram}`;
 
@@ -71,6 +71,14 @@ function render(content: Content) {
        </table>`
     : "";
 
+  const button = content.action
+    ? `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px auto 8px;">
+          <tr><td align="center" style="border-radius:999px;background-color:${BRAND_MAIN};">
+            <a href="${actionUrl}" style="display:inline-block;padding:14px 32px;font-size:16px;font-weight:500;color:#ffffff;text-decoration:none;border-radius:999px;">${escapeHtml(content.action.label)}</a>
+          </td></tr>
+        </table>`
+    : "";
+
   const html = `<!doctype html>
 <html lang="es">
 <head>
@@ -93,11 +101,7 @@ function render(content: Content) {
         ${paragraphs}
         ${highlight}
         ${details}
-        <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px auto 8px;">
-          <tr><td align="center" style="border-radius:999px;background-color:${BRAND_MAIN};">
-            <a href="${actionUrl}" style="display:inline-block;padding:14px 32px;font-size:16px;font-weight:500;color:#ffffff;text-decoration:none;border-radius:999px;">${escapeHtml(content.action.label)}</a>
-          </td></tr>
-        </table>
+        ${button}
       </td></tr>
       <tr><td>
         <img src="${base}/email/butterflies.gif" width="600" alt="" style="display:block;width:100%;height:auto;border:0;">
@@ -119,7 +123,7 @@ function render(content: Content) {
     ...content.paragraphs,
     content.highlight ? `${content.highlight.value} ${content.highlight.caption}` : null,
     content.details?.map(({ label, value }) => `${label}: ${value}`).join("\n"),
-    `${content.action.label}: ${actionUrl}`,
+    content.action ? `${content.action.label}: ${actionUrl}` : null,
     `WhatsApp ${SITE.whatsapp} · Instagram @${SITE.instagram} · ${SITE.address}`,
   ]
     .filter(Boolean)
@@ -195,5 +199,15 @@ export function newBookingTemplate(booking: BookingDetails) {
       ...optional("Notas", booking.notes),
     ],
     action: { label: "Ver en el panel", path: "/dashboard/appointments" },
+  });
+}
+
+/** Después de facturar: solo agradecer, sin montos ni detalles. */
+export function thankYouTemplate(name: string | null) {
+  return render({
+    subject: "¡Gracias por tu visita!",
+    preheader: "Esperamos verte pronto.",
+    title: name ? `¡Gracias, ${name}!` : "¡Gracias!",
+    paragraphs: ["Gracias por visitarnos y confiar en Morpho Lash.", "Esperamos que vuelvas pronto."],
   });
 }

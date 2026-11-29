@@ -3,6 +3,7 @@ import {
   bookingConfirmedTemplate,
   loyaltyTemplate,
   newBookingTemplate,
+  thankYouTemplate,
   welcomeTemplate,
   type BookingDetails,
 } from "./templates";
@@ -32,4 +33,8 @@ export function sendBookingConfirmedEmail(recipient: Recipient, booking: Booking
 
 export function sendNewBookingEmail(recipient: Recipient, booking: BookingDetails) {
   return send(recipient, newBookingTemplate(booking));
+}
+
+export function sendThankYouEmail(recipient: Recipient) {
+  return send(recipient, thankYouTemplate(firstName(recipient)));
 }
