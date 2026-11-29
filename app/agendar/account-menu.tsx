@@ -24,8 +24,9 @@ export function AccountMenu() {
 
   async function handleSignOut() {
     await signOutService();
-    queryClient.removeQueries({ queryKey: ["session"] });
-    void queryClient.invalidateQueries({ queryKey: ["session"] });
+    // `reset` avisa a quienes ya muestran la sesión y vuelve a consultarla;
+    // quitarla de la caché los dejaba con el usuario anterior en pantalla.
+    await queryClient.resetQueries({ queryKey: ["session"] });
   }
 
   if (isLoading) return <Skeleton className="size-8 shrink-0 rounded-full" />;
