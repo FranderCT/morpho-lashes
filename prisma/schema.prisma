@@ -85,6 +85,9 @@ model AppointmentSlot {
   service        ServiceType?      @relation(fields: [idService], references: [idService])
   idCustomer     String?
   customer       User?             @relation(fields: [idCustomer], references: [idUser])
+  /// Clienta que lo está confirmando; mientras no venza, nadie más puede verlo ni reservarlo
+  heldById       String?
+  holdExpiresAt  DateTime?
   createdAt      DateTime          @default(now())
   updatedAt      DateTime          @updatedAt
 

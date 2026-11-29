@@ -11,6 +11,7 @@ import { useIsMobile } from "@/hooks/use-mobile";
 import type { AppointmentDateTimeValue } from "@/lib/appointment-datetime";
 import { getMondayOfWeek } from "@/lib/schedule-week";
 import { cn } from "@/lib/utils";
+import { useAppointmentsRealtime } from "@/modules/appointments/use-realtime";
 import { AppointmentsAgenda } from "./appointments-agenda";
 import {
   STATUS_LABEL,
@@ -65,7 +66,10 @@ export default function AppointmentsPage() {
   const [slotToRelease, setSlotToRelease] = useState<AppointmentSlot | null>(null);
   const [importNotice, setImportNotice] = useState<string | null>(null);
 
+  // Las reservas de las clientas aparecen al momento, sin recargar.
+  const connected = useAppointmentsRealtime("appointment-slots");
   const { data: slots, isLoading } = useQuery({
+    refetchInterval: connected ? 60_000 : 5_000,
     queryKey: ["appointment-slots"],
     queryFn: fetchAppointmentSlots,
   });

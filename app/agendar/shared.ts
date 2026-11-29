@@ -2,11 +2,16 @@ import { dayFormatter, shortDateFormatter, timeFormatter } from "@/lib/format-da
 
 export type PublicSlot = { idSlot: string; startAt: string };
 
-export async function fetchAvailableSlots(): Promise<PublicSlot[]> {
+export type AvailableSlots = {
+  slots: PublicSlot[];
+  /** Cuándo vence el próximo apartado de otra persona. */
+  nextReleaseInMs: number | null;
+};
+
+export async function fetchAvailableSlots(): Promise<AvailableSlots> {
   const response = await fetch("/api/public/appointments");
   if (!response.ok) throw new Error("No se pudieron cargar los horarios.");
-  const data = await response.json();
-  return data.slots;
+  return response.json();
 }
 
 export type PublicService = {

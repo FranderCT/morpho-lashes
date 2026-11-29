@@ -26,7 +26,7 @@ export async function POST(
     );
   }
 
-  const result = await bookSlot(idSlot, customer, parsed.data);
+  const result = await bookSlot(idSlot, customer, parsed.data, { requireHold: true });
 
   if ("error" in result) {
     if (result.error === "SERVICE_UNAVAILABLE") {
@@ -35,7 +35,7 @@ export async function POST(
         { status: 400 }
       );
     }
-    return NextResponse.json({ error: "SLOT_UNAVAILABLE" }, { status: 409 });
+    return NextResponse.json({ error: result.error }, { status: 409 });
   }
 
   if (customer.phone !== parsed.data.customerPhone) {

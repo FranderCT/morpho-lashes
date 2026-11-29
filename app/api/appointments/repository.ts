@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma";
+import { notifyAppointmentsChanged } from "@/modules/appointments/notify";
 
 export function listSlots() {
   return prisma.appointmentSlot.findMany({
@@ -16,8 +17,10 @@ export function listSlots() {
   });
 }
 
-export function createSlot(startAt: Date) {
-  return prisma.appointmentSlot.create({ data: { startAt } });
+export async function createSlot(startAt: Date) {
+  const slot = await prisma.appointmentSlot.create({ data: { startAt } });
+  notifyAppointmentsChanged();
+  return slot;
 }
 
 /** Crea horarios en lote omitiendo duplicados (misma marca de tiempo). */
@@ -39,14 +42,18 @@ export async function bulkCreateSlots(startAts: Date[]) {
       })
     : { count: 0 };
 
+  if (result.count) notifyAppointmentsChanged();
+
   return {
     created: result.count,
     skipped: startAts.length - result.count,
   };
 }
 
-export function deleteSlot(idSlot: string) {
-  return prisma.appointmentSlot.delete({ where: { idSlot } });
+export async function deleteSlot(idSlot: string) {
+  const slot = await prisma.appointmentSlot.delete({ where: { idSlot } });
+  notifyAppointmentsChanged();
+  return slot;
 }
 
 /** Cancels a booking and returns the slot to the public schedule. */
@@ -60,8 +67,11 @@ export async function releaseSlot(idSlot: string) {
       customerPhone: null,
       idService: null,
       notes: null,
+      heldById: null,
+      holdExpiresAt: null,
     },
   });
+  if (result.count) notifyAppointmentsChanged();
   return result.count > 0;
 }
 
@@ -71,5 +81,6 @@ export async function confirmSlot(idSlot: string) {
     where: { idSlot, status: "BOOKED" },
     data: { status: "CONFIRMED" },
   });
+  if (result.count) notifyAppointmentsChanged();
   return result.count > 0;
 }

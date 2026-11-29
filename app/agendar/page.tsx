@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { Suspense, useMemo, useState } from "react";
-import { useQuery } from "@tanstack/react-query";
 import { CalendarX, ChevronLeft, ChevronRight } from "lucide-react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { PageBreadcrumb } from "@/components/page-breadcrumb";
@@ -13,7 +12,8 @@ import { dayFormatter, formatWeekRange, shortDateFormatter, timeFormatter } from
 import { getMondayOfWeek } from "@/lib/schedule-week";
 import { AccountMenu } from "./account-menu";
 import { SelectedService, useSelectedService } from "./selected-service";
-import { fetchAvailableSlots, type PublicSlot } from "./shared";
+import type { PublicSlot } from "./shared";
+import { useAvailableSlots } from "./use-available-slots";
 
 function addDays(date: Date, days: number): Date {
   const next = new Date(date);
@@ -48,10 +48,7 @@ function Horarios() {
   const { data: sessionUser, isLoading: sessionLoading } = useSession();
   const { service, query } = useSelectedService();
 
-  const { data: slots, isLoading } = useQuery({
-    queryKey: ["public-appointment-slots"],
-    queryFn: fetchAvailableSlots,
-  });
+  const { data: slots, isLoading } = useAvailableSlots();
 
   // Los horarios llegan ordenados y solo futuros: si esta semana tiene, el primero cae en ella.
   const firstStart = slots?.[0]?.startAt;

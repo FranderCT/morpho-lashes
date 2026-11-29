@@ -87,6 +87,7 @@ export const config = {
     "/api/services",
     "/api/services/:path*",
     "/api/public/appointments/:idSlot/book",
+    "/api/public/appointments/:idSlot/hold",
     "/dashboard/:path*",
   ],
 };

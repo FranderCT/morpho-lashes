@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { Suspense, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { isValidPhoneNumber } from "react-phone-number-input";
-import { CalendarClock, CalendarX, Check } from "lucide-react";
+import { CalendarClock, CalendarX, Check, Timer, TimerOff } from "lucide-react";
 import { GoogleSignInButton } from "@/components/google-sign-in-button";
 import { PageBreadcrumb } from "@/components/page-breadcrumb";
 import { FormAlert, OutlinedPhoneField, OutlinedTextareaField, OutlinedTextField } from "@/components/outlined-fields";
@@ -18,7 +18,9 @@ import { dayFormatter, shortDateFormatter, timeFormatter } from "@/lib/format-da
 import { cn } from "@/lib/utils";
 import { AccountMenu } from "../account-menu";
 import { SelectedService, useSelectedService } from "../selected-service";
-import { fetchAvailableSlots, formatSlot, type PublicSlot } from "../shared";
+import { formatSlot, type PublicSlot } from "../shared";
+import { useAvailableSlots } from "../use-available-slots";
+import { useSlotHold } from "../use-slot-hold";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
@@ -39,6 +41,12 @@ function Crumbs() {
       <AccountMenu />
     </div>
   );
+}
+
+/** 125000 → «2:05». */
+function formatCountdown(ms: number) {
+  const seconds = Math.ceil(ms / 1000);
+  return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
 /** Página de reserva de un horario: la clienta confirma el día, sus datos de contacto y, si quiere, deja notas. */
@@ -63,22 +71,20 @@ function Reservar() {
   const { service, query, isLoading: serviceLoading } = useSelectedService();
   const [booked, setBooked] = useState<PublicSlot | null>(null);
 
-  const { data: slots, isLoading: slotsLoading } = useQuery({
-    queryKey: ["public-appointment-slots"],
-    queryFn: fetchAvailableSlots,
-  });
+  const { data: slots, isLoading: slotsLoading } = useAvailableSlots();
 
-  const slot = slots?.find((item) => item.idSlot === idSlot) ?? null;
+  const listed = slots?.find((item) => item.idSlot === idSlot) ?? null;
+  // Con sesión, el horario queda apartado 3 minutos para confirmarlo.
+  const hold = useSlotHold(idSlot, sessionUser?.idUser, !!listed && !booked);
   const name = customerName ?? sessionUser?.fullName ?? "";
   const phone = customerPhone ?? sessionUser?.phone ?? "";
 
   const book = useMutation({
-    mutationFn: async () => {
-      if (!slot) return;
+    mutationFn: async (target: PublicSlot) => {
       if (name.trim().length < 2) throw new Error("Escribe tu nombre.");
       if (!isValidPhoneNumber(phone)) throw new Error("Ingresa un número de teléfono válido.");
 
-      const response = await fetch(`/api/public/appointments/${slot.idSlot}/book`, {
+      const response = await fetch(`/api/public/appointments/${target.idSlot}/book`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -92,7 +98,15 @@ function Reservar() {
         void queryClient.invalidateQueries({ queryKey: ["session"] });
         throw new Error("Tu sesión expiró. Vuelve a iniciar sesión con Google.");
       }
-      if (response.status === 409) throw new Error("Ese horario ya fue reservado. Elige otro.");
+      if (response.status === 409) {
+        const data = await response.json().catch(() => null);
+        if (data?.error === "HOLD_EXPIRED") {
+          hold.retry();
+          throw new Error("Se venció el tiempo. Apartamos el horario de nuevo: confirma otra vez.");
+        }
+        void queryClient.invalidateQueries({ queryKey: ["public-appointment-slots"] });
+        throw new Error("Ese horario ya fue reservado. Elige otro.");
+      }
       if (response.status === 400) {
         const data = await response.json().catch(() => null);
         if (data?.error === "SERVICE_UNAVAILABLE") {
@@ -103,14 +117,17 @@ function Reservar() {
       }
       if (!response.ok) throw new Error("No se pudo reservar. Intenta de nuevo.");
     },
-    onSuccess: () => {
-      setBooked(slot);
+    onSuccess: (_data, target) => {
+      setBooked(target);
       window.scrollTo({ top: 0 });
       void queryClient.invalidateQueries({ queryKey: ["session"] });
       void queryClient.invalidateQueries({ queryKey: ["public-appointment-slots"] });
     },
     onError: (err: Error) => setError(err.message),
   });
+
+  // Mientras se confirma, el aviso en tiempo real puede sacarlo de la lista antes de que llegue la respuesta.
+  const slot = listed ?? (book.isPending ? book.variables : null);
 
   if (booked) {
     return (
@@ -146,7 +163,7 @@ function Reservar() {
     );
   }
 
-  if (!slot) {
+  if (!slot || (hold.isTaken && !book.isPending)) {
     return (
       <main className="flex flex-1 flex-col items-center px-4 pt-4 pb-12 text-center md:px-6">
         <div className="mb-12 w-full max-w-2xl text-left">
@@ -156,10 +173,44 @@ function Reservar() {
           <CalendarX className="size-7 text-muted-foreground/50" />
         </div>
         <h1 className="mt-4 text-xl font-normal">Este horario ya no está disponible</h1>
-        <p className="mt-1 text-sm text-muted-foreground">Alguien más lo reservó o ya pasó. Elige otro.</p>
+        <p className="mt-1 text-sm text-muted-foreground">
+          Alguien más lo reservó, lo está reservando o ya pasó. Elige otro.
+        </p>
         <Link href={`/agendar${query}`} className={cn(buttonVariants({ variant: "outline" }), "mt-6 h-10 rounded-full px-5")}>
           Ver horarios
         </Link>
+      </main>
+    );
+  }
+
+  if (hold.isExpired && !book.isPending) {
+    return (
+      <main className="flex flex-1 flex-col items-center px-4 pt-4 pb-12 text-center md:px-6">
+        <div className="mb-12 w-full max-w-2xl text-left">
+          <Crumbs />
+        </div>
+        <div className="flex size-14 items-center justify-center rounded-full border">
+          <TimerOff className="size-7 text-muted-foreground/50" />
+        </div>
+        <h1 className="mt-4 text-xl font-normal">Se acabó el tiempo</h1>
+        <p className="mt-1 max-w-sm text-sm text-muted-foreground">
+          Pasaron los 3 minutos para confirmar y el horario volvió a quedar libre.
+        </p>
+        <div className="mt-6 flex flex-wrap justify-center gap-2">
+          <Link href={`/agendar${query}`} className={cn(buttonVariants({ variant: "outline" }), "h-10 rounded-full px-5")}>
+            Ver horarios
+          </Link>
+          <Button
+            type="button"
+            className="h-10 rounded-full px-6"
+            onClick={() => {
+              setError(null);
+              hold.retry();
+            }}
+          >
+            Intentar de nuevo
+          </Button>
+        </div>
       </main>
     );
   }
@@ -172,7 +223,7 @@ function Reservar() {
         onSubmit={(event) => {
           event.preventDefault();
           setError(null);
-          book.mutate();
+          book.mutate(slot);
         }}
         className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-8"
       >
@@ -198,6 +249,27 @@ function Reservar() {
           </Link>
         </div>
 
+        {sessionUser && hold.remainingMs !== null && (
+          <p
+            role="timer"
+            className="-mt-4 flex items-center gap-2 rounded-2xl bg-muted px-5 py-3 text-sm font-medium"
+          >
+            <Timer className="size-4 shrink-0" aria-hidden />
+            <span>
+              Apartado para ti. Confirma en{" "}
+              <span className="tabular-nums">{formatCountdown(hold.remainingMs)}</span>
+            </span>
+          </p>
+        )}
+        {hold.error && (
+          <div className="-mt-4 flex flex-col items-start gap-2">
+            <FormAlert message={hold.error} />
+            <Button type="button" variant="outline" className="h-10 rounded-full px-5" onClick={hold.retry}>
+              Reintentar
+            </Button>
+          </div>
+        )}
+
         {service && (
           <Section title="Servicio">
             <SelectedService service={service} removeHref={`/agendar/${idSlot}`} />
@@ -210,7 +282,7 @@ function Reservar() {
           ) : !sessionUser ? (
             <div className="flex flex-col items-center gap-3 rounded-xl border px-6 py-6 text-center">
               <p className="text-sm text-muted-foreground">
-                Inicia sesión con Google para reservar. Volverás aquí para terminar.
+                Inicia sesión con Google para reservar. Volverás aquí y te apartamos el horario 3 minutos.
               </p>
               <GoogleSignInButton returnTo={`/agendar/${idSlot}${query}`} className="max-w-xs" />
             </div>
@@ -243,7 +315,7 @@ function Reservar() {
           <Button
             type="submit"
             className="h-10 shrink-0 rounded-full px-6"
-            disabled={book.isPending || !sessionUser || serviceLoading}
+            disabled={book.isPending || !sessionUser || serviceLoading || !hold.remainingMs}
           >
             {book.isPending && <Spinner data-icon="inline-start" />}
             Confirmar cita

@@ -105,7 +105,7 @@ export function registerMorphoTools(server: McpServer) {
       title: "List available slots",
       description: "Lista horarios disponibles para agendar (futuros).",
     },
-    async () => wrap(async () => ({ slots: await listAvailableSlots() }))
+    async () => wrap(async () => ({ slots: await listAvailableSlots(actor.idUser) }))
   );
 
   server.registerTool(
